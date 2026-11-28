@@ -270,16 +270,49 @@ class PBPKModel:
     # matrix's zero eigenvalues and must be excluded from decay analysis.
     SINKS = ("elim_hepatic", "elim_renal", "elim_gut_wall", "feces")
 
-    def terminal_half_life_h(self) -> float:
+    def _iv_reachable_indices(self) -> list[int]:
+        """Non-sink states reachable from an IV dose (venous pool).
+
+        Excludes unvisited lumenal transit compartments (e.g. stomach, si1..si7)
+        that an IV bolus never enters and that do not contribute to plasma
+        decay when transit is slower than systemic elimination.
+        """
+        n = len(self.names)
+        adj: dict[int, list[int]] = {i: [] for i in range(n)}
+        for src in range(n):
+            if self.names[src] in self.SINKS:
+                continue
+            for dst in range(n):
+                if dst != src and self.names[dst] not in self.SINKS and self.M[dst, src] > 0.0:
+                    adj[src].append(dst)
+        seen: set[int] = set()
+        start = self.ix.get("venous", 0)
+        stack = [start]
+        while stack:
+            u = stack.pop()
+            if u in seen:
+                continue
+            seen.add(u)
+            for v in adj[u]:
+                if v not in seen:
+                    stack.append(v)
+        return sorted(seen) if seen else [i for i, name in enumerate(self.names) if name not in self.SINKS]
+
+    def terminal_half_life_h(self, route: str = "iv") -> float:
         """Half-life of the model's slowest decay mode, ln2 / -max Re(eig).
 
-        Computed from the eigenvalues of M restricted to the non-sink
-        states. This is the half-life of the terminal log-linear phase of
-        the plasma curve -- the quantity clinical terminal half-lives
-        measure. Returns inf if the non-sink system has no decaying mode
-        (e.g. all clearances zero).
+        For ``route="iv"`` (default), restricts M to non-sink states reachable
+        from the IV dosing/sampling circuit so unvisited GI transit states do
+        not mask the plasma terminal slope. For ``route="oral"``, includes the
+        full non-sink system (including GI transit states). Returns ``inf`` if
+        no decaying mode exists.
         """
-        keep = [i for i, n in enumerate(self.names) if n not in self.SINKS]
+        if route == "iv":
+            keep = self._iv_reachable_indices()
+        elif route == "oral":
+            keep = [i for i, n in enumerate(self.names) if n not in self.SINKS]
+        else:
+            raise ValueError(f"Unknown route {route!r}; expected 'iv' or 'oral'")
         lam = np.linalg.eigvals(self.M[np.ix_(keep, keep)])
         slowest = float(np.max(lam.real))
         return float(np.log(2) / -slowest) if slowest < 0 else float("inf")
