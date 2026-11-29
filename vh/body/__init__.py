@@ -46,3 +46,7 @@ from .steady_renal import (  # noqa: F401
     predict_steady_state_exposure,
     renal_staging_curve,
 )
+from .absorption import (  # noqa: F401
+    compare_bioavailability_in_disease,
+    decompose_oral_bioavailability,
+)
