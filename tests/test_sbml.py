@@ -125,7 +125,7 @@ def test_functions_piecewise_time_rules_initial_assignment_and_local_shadowing()
         + f'<listOfInitialAssignments><initialAssignment symbol="A"><math {M}>'
           f'{apply("times", cn(3), ci("base"))}</math></initialAssignment></listOfInitialAssignments>'
         + f'<listOfRules><assignmentRule variable="g"><math {M}>'
-          f'<piecewise><piece>{cn(2)}{apply("lt", "<csymbol encoding=\'text\' definitionURL=\'http://www.sbml.org/sbml/symbols/time\'>t</csymbol>", cn(5))}</piece>'
+          "<piecewise><piece>" + cn(2) + apply("lt", "<csymbol encoding='text' definitionURL='http://www.sbml.org/sbml/symbols/time'>t</csymbol>", cn(5)) + "</piece>"
           f'<otherwise>{cn(0)}</otherwise></piecewise></math></assignmentRule></listOfRules>'
         + "<listOfReactions>"
         + reaction("r", [("A", 1)], [("B", 1)],
@@ -428,3 +428,26 @@ def test_steady_state_and_stability_match_libroadrunner(mid, stable):
     assert len(ours_ev) == len(ref_ev)
     assert np.max(cost[rows, cols]) / np.max(np.abs(ref_ev)) < 1e-6
     assert (ours_ev.real.max() < 0) == stable
+
+
+def test_steady_state_rejects_time_dependent_kinetics_by_default():
+    """Regression for review comment on steady_state(): time-dependent rates
+    that happen to vanish at t=0 must not produce a false steady state."""
+    time_sym = "<csymbol encoding=\"text\" definitionURL=\"http://www.sbml.org/sbml/symbols/time\">t</csymbol>"
+    law = apply("times", time_sym, ci("A"))
+    doc = l3(
+        COMP.format(size=1)
+        + "<listOfSpecies>"
+        + species("A", amount=10, hosu="true")
+        + "</listOfSpecies><listOfReactions>"
+        + reaction("decay", [("A", 1)], [], law, reversible="false")
+        + "</listOfReactions>"
+    )
+    m = read_sbml(doc)
+    assert m.amount_derivative([10.0], t=0.0)[0] == 0.0
+    assert m.amount_derivative([10.0], t=1.0)[0] == pytest.approx(-10.0)
+    with pytest.raises(ValueError, match="time-dependent"):
+        m.steady_state()
+    ss_t1 = m.steady_state(t=1.0)
+    assert ss_t1["success"]
+    assert ss_t1["amount"][0] == pytest.approx(0.0, abs=1e-12)
