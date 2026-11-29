@@ -193,3 +193,12 @@ def test_hepatic_shunt_and_report_consistency():
     )
     assert rep["compound"] == "theophylline"
     assert rep["pkpd"]["mass_conserved_error_mg"] < 1e-10
+
+
+def test_bioavailability_and_tissue_partition_ordering():
+    ind = reference_individual("male")
+    bio = decompose_oral_bioavailability(THEOPHYLLINE, ind)
+    assert 0.0 <= bio["f_predicted"] <= 1.0
+    kp_ranked = rank_tissue_partitioning(THEOPHYLLINE, ind)
+    vals = [v for _, v in kp_ranked]
+    assert vals == sorted(vals, reverse=True)
