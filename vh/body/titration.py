@@ -38,8 +38,8 @@ def titrate_regimen_to_window(
     unit_cmax = max(unit_sum["cmax_mg_l"], 1e-18)
 
     dose_for_auc = target_auc_mg_h_l / unit_auc
-    max_safe_dose = max_tolerable_cmax_mg_l / unit_cmax
-    chosen_dose = float(max(0.01, min(dose_for_auc, max_safe_dose)))
+    max_safe_dose = (0.95 * max_tolerable_cmax_mg_l) / unit_cmax
+    chosen_dose = float(min(dose_for_auc, max_safe_dose))
 
     reg = build_regimen(chosen_dose, interval_h=interval_h, n_doses=n_doses, route=route)
     ev = evaluate_regimen(
