@@ -446,3 +446,12 @@ def test_solve_exact_steady_state_dose_infusion_female_positive():
     )
     assert dose > 0.0
     assert ss["css_avg_mg_l"] > 0.0
+
+
+def test_solve_exact_steady_state_dose_theophylline_iv_positive():
+    ind = reference_individual("female")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    dose = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=1.8, route="iv")
+    ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=8.0, route="iv", dt_h=0.1)
+    assert dose > 0.0
+    assert ss["css_avg_mg_l"] > 0.0
