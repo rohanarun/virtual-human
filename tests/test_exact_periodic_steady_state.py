@@ -627,3 +627,33 @@ def test_exact_steady_state_parameter_sweep_clint_midazolam_iv():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="iv", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_predict_steady_state_clinical_state_hepatic_increases_midazolam_exposure():
+    from vh.body.exact_pk import predict_steady_state_clinical_state
+    ind = reference_individual("male")
+    healthy_ss = predict_steady_state_clinical_state(
+        MIDAZOLAM, ind, dose_mg=5.0, interval_h=8.0, route="oral", disease_state="healthy", severity=0.0, dt_h=0.1
+    )
+    cirr_ss = predict_steady_state_clinical_state(
+        MIDAZOLAM, ind, dose_mg=5.0, interval_h=8.0, route="oral", disease_state="cirrhosis", severity=0.8, dt_h=0.1
+    )
+    assert cirr_ss["css_avg_mg_l"] > healthy_ss["css_avg_mg_l"]
+    assert cirr_ss["auc_interval_mg_h_l"] > healthy_ss["auc_interval_mg_h_l"]
+
+
+def test_predict_steady_state_ddi_increases_cyp3a4_substrate_auc():
+    from vh.body.exact_pk import predict_steady_state_ddi
+    ind = reference_individual("female")
+    ddi_ss = predict_steady_state_ddi(
+        MIDAZOLAM,
+        ind,
+        dose_mg=5.0,
+        interval_h=8.0,
+        enzyme="CYP3A4",
+        inhibition_fraction=0.75,
+        route="oral",
+        dt_h=0.1,
+    )
+    assert ddi_ss["auc_fold_change"] > 1.0
+    assert ddi_ss["css_avg_fold_change"] > 1.0
