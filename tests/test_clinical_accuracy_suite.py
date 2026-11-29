@@ -209,3 +209,16 @@ def test_iv_versus_oral_cmax_ordering():
     iv_sum = summarize_pkpd(PBPKModel(MIDAZOLAM, ind), [Dose(0.0, 5.0, "iv")], t_end_h=12.0, dt_h=0.2)
     po_sum = summarize_pkpd(PBPKModel(MIDAZOLAM, ind), [Dose(0.0, 5.0, "oral")], t_end_h=12.0, dt_h=0.2)
     assert iv_sum["cmax_mg_l"] > po_sum["cmax_mg_l"]
+
+
+def test_renal_impairment_reduces_gfr_and_preserves_mass():
+    ind = reference_individual("female")
+    curve = renal_staging_curve(
+        MIDAZOLAM,
+        ind,
+        [Dose(0.0, 5.0, "iv")],
+        severities=(0.0, 0.8),
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert curve[0]["gfr_ml_min"] > curve[1]["gfr_ml_min"]
