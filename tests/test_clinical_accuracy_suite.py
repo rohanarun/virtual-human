@@ -202,3 +202,10 @@ def test_bioavailability_and_tissue_partition_ordering():
     kp_ranked = rank_tissue_partitioning(THEOPHYLLINE, ind)
     vals = [v for _, v in kp_ranked]
     assert vals == sorted(vals, reverse=True)
+
+
+def test_iv_versus_oral_cmax_ordering():
+    ind = reference_individual("male")
+    iv_sum = summarize_pkpd(PBPKModel(MIDAZOLAM, ind), [Dose(0.0, 5.0, "iv")], t_end_h=12.0, dt_h=0.2)
+    po_sum = summarize_pkpd(PBPKModel(MIDAZOLAM, ind), [Dose(0.0, 5.0, "oral")], t_end_h=12.0, dt_h=0.2)
+    assert iv_sum["cmax_mg_l"] > po_sum["cmax_mg_l"]
