@@ -555,3 +555,11 @@ def test_exact_periodic_steady_state_oral_auc_le_iv_bolus():
     ss_po = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="oral", dt_h=0.05)
     assert ss_po["auc_interval_mg_h_l"] > 0.0
     assert ss_po["auc_interval_mg_h_l"] <= ss_iv["auc_interval_mg_h_l"]
+
+
+def test_exact_periodic_steady_state_auc_scales_linearly_with_dose():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    ss_1 = exact_periodic_steady_state(m, dose_mg=100.0, interval_h=8.0, route="oral", dt_h=0.1)
+    ss_3 = exact_periodic_steady_state(m, dose_mg=300.0, interval_h=8.0, route="oral", dt_h=0.1)
+    assert ss_3["auc_interval_mg_h_l"] == pytest.approx(3.0 * ss_1["auc_interval_mg_h_l"], rel=1e-9)
