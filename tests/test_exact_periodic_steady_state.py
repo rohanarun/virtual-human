@@ -74,3 +74,11 @@ def test_solve_exact_steady_state_dose_invalid_target():
     m = PBPKModel(THEOPHYLLINE, ind)
     with pytest.raises(ValueError):
         solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=0.0, route="oral")
+
+
+def test_exact_periodic_steady_state_longer_interval_lowers_css_avg():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    ss_short = exact_periodic_steady_state(m, dose_mg=200.0, interval_h=6.0, route="oral", dt_h=0.1)
+    ss_long = exact_periodic_steady_state(m, dose_mg=200.0, interval_h=12.0, route="oral", dt_h=0.1)
+    assert ss_short["css_avg_mg_l"] > ss_long["css_avg_mg_l"]
