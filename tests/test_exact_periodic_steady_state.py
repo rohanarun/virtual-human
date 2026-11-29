@@ -492,3 +492,15 @@ def test_exact_periodic_steady_state_schedule_decreases_css_avg_with_interval():
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
     assert [r["interval_h"] for r in rows] == [6.0, 12.0, 24.0]
+
+
+def test_exact_periodic_steady_state_fluctuation_and_peak_trough_metrics():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=8.0, route="oral", dt_h=0.1)
+    assert ss["fluctuation_index"] >= 0.0
+    assert ss["peak_to_trough_ratio"] >= 1.0
+    assert ss["fluctuation_index"] == pytest.approx(
+        (ss["css_max_mg_l"] - ss["css_min_mg_l"]) / ss["css_avg_mg_l"],
+        rel=1e-9,
+    )
