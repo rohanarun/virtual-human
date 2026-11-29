@@ -663,14 +663,46 @@ class SBMLModel:
             j[:, k] = (self.amount_derivative(xp, t) - self.amount_derivative(xm, t)) / (2 * h)
         return j
 
-    def steady_state(self, amounts_guess=None, tol=1e-13) -> dict:
-        """Newton/hybrid solve of N v(x) = 0 on the conservation-reduced system.
+    def _has_time_dependence(self) -> bool:
+        """Return True if any reaction rate or assignment rule depends on time."""
+        def uses_time(node) -> bool:
+            inlined = _inline(node, self.functions)
+            kind = inlined[0]
+            if kind == "time":
+                return True
+            if kind in ("op", "call"):
+                return any(uses_time(a) for a in inlined[2])
+            if kind == "piecewise":
+                if any(uses_time(v) or uses_time(c) for v, c in inlined[1]):
+                    return True
+                return inlined[2] is not None and uses_time(inlined[2])
+            return False
 
-        The conserved totals are fixed at those of ``amounts_guess`` (default:
-        the initial amounts), so the answer is the steady state of that
-        stoichiometric class, nearest the guess when several exist.
+        for expr in self.rules.values():
+            if uses_time(expr):
+                return True
+        for r in self.reactions.values():
+            if r.rate is not None and uses_time(r.rate):
+                return True
+        return False
+
+    def steady_state(self, amounts_guess=None, tol=1e-13, t: float | None = None) -> dict:
+        """Newton/hybrid solve of N v(x, t) = 0 on the conservation-reduced system.
+
+        Rejects autonomous steady-state analysis when reaction rates or
+        assignment rules depend explicitly on time unless a fixed ``t`` is
+        explicitly passed. The conserved totals are fixed at those of
+        ``amounts_guess`` (default: the initial amounts), so the answer is
+        the steady state of that stoichiometric class, nearest the guess when
+        several exist.
         """
         from scipy.optimize import root
+
+        if t is None and self._has_time_dependence():
+            raise ValueError(
+                "steady_state() is undefined for time-dependent kinetics without an explicit fixed time t"
+            )
+        t_eval = 0.0 if t is None else float(t)
 
         x0 = self.initial_amounts() if amounts_guess is None else np.asarray(amounts_guess, float)
         sizes = self.sizes()
@@ -679,12 +711,12 @@ class SBMLModel:
 
         def residual(y):
             x = y * sizes
-            f = self.amount_derivative(x) / sizes
+            f = self.amount_derivative(x, t=t_eval) / sizes
             return np.concatenate([f[free], (lr @ x - totals) / np.maximum(np.abs(totals), 1e-300)])
 
         sol = root(residual, x0 / sizes, method="hybr", tol=tol)
         x = sol.x * sizes
-        f = self.amount_derivative(x)
+        f = self.amount_derivative(x, t=t_eval)
         return {"amount": x, "species": self.dynamic_species, "success": bool(sol.success),
                 "max_abs_derivative": float(np.max(np.abs(f / sizes))) if len(f) else 0.0,
                 "conservation_residual": float(np.max(np.abs(lr @ x - totals))) if len(pivots) else 0.0}
