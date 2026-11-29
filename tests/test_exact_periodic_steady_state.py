@@ -189,3 +189,12 @@ def test_solve_exact_steady_state_dose_monotone_with_target():
     d_low = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=1.5, route="oral")
     d_high = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=3.0, route="oral")
     assert 0.0 < d_low < d_high
+
+
+def test_solve_exact_steady_state_dose_iv_route():
+    ind = reference_individual("female")
+    m = PBPKModel(MIDAZOLAM, ind)
+    dose = solve_exact_steady_state_dose(m, interval_h=6.0, target_css_avg_mg_l=0.05, route="iv")
+    ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=6.0, route="iv", dt_h=0.05)
+    assert dose > 0.0
+    assert ss["css_avg_mg_l"] == pytest.approx(0.05, rel=1e-2)
