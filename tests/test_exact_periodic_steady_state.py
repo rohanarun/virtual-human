@@ -546,3 +546,12 @@ def test_exact_steady_state_spectral_analysis_invalid_inputs():
         exact_steady_state_spectral_analysis(m, interval_h=0.0, route="oral")
     with pytest.raises(ValueError):
         exact_steady_state_spectral_analysis(m, interval_h=6.0, route="subcutaneous")
+
+
+def test_exact_periodic_steady_state_oral_auc_le_iv_bolus():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    ss_iv = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="iv", infusion_duration_h=0.0, dt_h=0.05)
+    ss_po = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="oral", dt_h=0.05)
+    assert ss_po["auc_interval_mg_h_l"] > 0.0
+    assert ss_po["auc_interval_mg_h_l"] <= ss_iv["auc_interval_mg_h_l"]
