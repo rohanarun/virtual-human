@@ -11,6 +11,7 @@ from vh.body import (
     PBPKModel,
     exact_periodic_steady_state,
     exact_steady_state_parameter_sweep,
+    solve_exact_steady_state_dose,
     reference_individual,
 )
 
@@ -49,3 +50,11 @@ def test_exact_steady_state_parameter_sweep_monotonic_clearance():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="iv", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_solve_exact_steady_state_dose_scales_linearly():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    d_low = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=2.0, route="oral")
+    d_high = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=4.0, route="oral")
+    assert d_high == pytest.approx(2.0 * d_low, rel=1e-12)
