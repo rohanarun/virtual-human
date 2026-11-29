@@ -150,3 +150,13 @@ def test_exact_steady_state_parameter_sweep_fu_bounds():
     for row in rows:
         assert 1e-4 <= row["parameter_value"] <= 0.99
         assert row["css_avg_mg_l"] > 0.0
+
+
+def test_exact_steady_state_parameter_sweep_peff_positive():
+    ind = reference_individual("female")
+    m = PBPKModel(MIDAZOLAM, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="oral", scales=(0.5, 1.0, 2.0), parameter="peff_1e4_cm_s")
+    assert len(rows) == 3
+    for row in rows:
+        assert row["parameter_value"] > 0.0
+        assert row["auc_interval_mg_h_l"] > 0.0
