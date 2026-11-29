@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from scipy.linalg import expm
 
@@ -42,7 +44,9 @@ def exact_periodic_steady_state(
         rem = max(0.0, float(interval_h) - dur)
         E1, f1 = model.propagator(dur, float(dose_mg) / dur)
         E2, f2 = model.propagator(rem, 0.0)
-        E = E2 @ E1
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            E = E2 @ E1
         b = E2 @ f1 + f2
         E_sub = E[np.ix_(active_idx, active_idx)]
         b_sub = b[active_idx]
