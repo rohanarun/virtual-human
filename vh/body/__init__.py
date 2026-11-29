@@ -21,3 +21,10 @@ from .biomarkers import (  # noqa: F401
     assess_organ_risk,
     compare_disease_sensitivity,
 )
+from .compounds_clinical import (  # noqa: F401
+    CLINICAL_COMPOUNDS,
+    THEOPHYLLINE,
+    WARFARIN_S,
+    evaluate_ddi_matrix,
+    predict_disease_adjusted_dose,
+)
