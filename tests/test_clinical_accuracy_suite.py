@@ -285,3 +285,17 @@ def test_titrate_regimen_respects_cmax_ceiling():
     )
     assert out["titrated_dose_mg"] > 0.0
     assert out["evaluation"]["within_safety_ceiling"] is True
+
+
+def test_ddi_matrix_monotonic_inhibition_response():
+    ind = reference_individual("male")
+    mat = evaluate_ddi_matrix(
+        THEOPHYLLINE,
+        ind,
+        [Dose(0.0, 200.0, "oral")],
+        inhibitors={"mild": ("CYP1A2", 0.25), "strong": ("CYP1A2", 0.85)},
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert mat["baseline"]["auc_ratio"] == pytest.approx(1.0)
+    assert mat["strong"]["auc_ratio"] > mat["mild"]["auc_ratio"] > 1.0
