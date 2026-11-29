@@ -67,3 +67,10 @@ def test_solve_exact_steady_state_dose_roundtrips_target_css_avg():
     dose = solve_exact_steady_state_dose(m, interval_h=6.0, target_css_avg_mg_l=target, route="oral")
     ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=6.0, route="oral", dt_h=0.05)
     assert ss["css_avg_mg_l"] == pytest.approx(target, rel=1e-2)
+
+
+def test_solve_exact_steady_state_dose_invalid_target():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    with pytest.raises(ValueError):
+        solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=0.0, route="oral")
