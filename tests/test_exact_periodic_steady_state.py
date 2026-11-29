@@ -344,3 +344,23 @@ def test_exact_steady_state_parameter_sweep_peff_increases_css_avg():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="oral", scales=(0.25, 1.0, 2.0), parameter="peff_1e4_cm_s")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] <= rows[1]["css_avg_mg_l"] <= rows[2]["css_avg_mg_l"]
+
+
+def test_solve_exact_steady_state_dose_infusion_increases_with_interval():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    d_q4 = solve_exact_steady_state_dose(
+        m,
+        interval_h=4.0,
+        target_css_avg_mg_l=0.05,
+        route="iv",
+        infusion_duration_h=0.5,
+    )
+    d_q8 = solve_exact_steady_state_dose(
+        m,
+        interval_h=8.0,
+        target_css_avg_mg_l=0.05,
+        route="iv",
+        infusion_duration_h=0.5,
+    )
+    assert 0.0 < d_q4 < d_q8
