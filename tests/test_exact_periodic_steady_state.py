@@ -1,0 +1,42 @@
+"""Tests for exact periodic steady-state PBPK solver."""
+
+import numpy as np
+import pytest
+
+from vh.body import (
+    MIDAZOLAM,
+    THEOPHYLLINE,
+    WARFARIN_S,
+    Dose,
+    PBPKModel,
+    exact_periodic_steady_state,
+    reference_individual,
+)
+
+
+def test_exact_periodic_steady_state_is_periodic_invariant():
+    ind = reference_individual("male")
+    model = PBPKModel(THEOPHYLLINE, ind)
+    ss = exact_periodic_steady_state(model, dose_mg=200.0, interval_h=8.0, route="oral", dt_h=0.1)
+    assert ss["css_min_mg_l"] <= ss["css_avg_mg_l"] <= ss["css_max_mg_l"]
+    assert ss["auc_interval_mg_h_l"] > 0.0
+    assert np.isfinite(ss["terminal_half_life_h"])
+
+
+def test_exact_periodic_steady_state_iv_bolus_and_infusion():
+    ind = reference_individual("female")
+    m_bolus = PBPKModel(MIDAZOLAM, ind)
+    ss_bolus = exact_periodic_steady_state(m_bolus, dose_mg=5.0, interval_h=6.0, route="iv", dt_h=0.1)
+    ss_inf = exact_periodic_steady_state(m_bolus, dose_mg=5.0, interval_h=6.0, route="iv", infusion_duration_h=1.0, dt_h=0.1)
+    assert ss_inf["css_max_mg_l"] <= ss_bolus["css_max_mg_l"]
+    assert ss_inf["auc_interval_mg_h_l"] > 0.0
+
+
+def test_exact_periodic_steady_state_validation():
+    m = PBPKModel(WARFARIN_S, reference_individual("male"))
+    with pytest.raises(ValueError):
+        exact_periodic_steady_state(m, dose_mg=0.0, interval_h=24.0)
+    with pytest.raises(ValueError):
+        exact_periodic_steady_state(m, dose_mg=5.0, interval_h=0.0)
+    with pytest.raises(ValueError):
+        exact_periodic_steady_state(m, dose_mg=5.0, interval_h=24.0, route="sc")

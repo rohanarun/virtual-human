@@ -66,3 +66,4 @@ from .stratification import (  # noqa: F401
     triage_cohort_regimen,
 )
 from .precision_dosing import compute_covariate_dose_multiplier, scale_regimen_for_individual  # noqa: F401
+from .exact_pk import exact_periodic_steady_state  # noqa: F401
