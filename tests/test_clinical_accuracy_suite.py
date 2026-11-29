@@ -125,3 +125,18 @@ def test_full_clinical_api_surface_executes_without_error():
     rep = build_clinical_assessment(MIDAZOLAM, ind, [Dose(0.0, 7.5, "oral")], t_end_h=12.0, dt_h=0.2)
     assert rep["compound"] == "midazolam"
     assert set(CLINICAL_COMPOUNDS) == {"midazolam", "theophylline", "s_warfarin"}
+
+
+def test_disease_progression_monotonic_organ_metrics():
+    ind = reference_individual("male")
+    steps = simulate_disease_progression(
+        MIDAZOLAM,
+        ind,
+        [Dose(0.0, 5.0, "iv")],
+        "heart_failure",
+        severities=(0.0, 0.5, 1.0),
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert steps[0]["cardiac_output_l_h"] > steps[1]["cardiac_output_l_h"] >= steps[2]["cardiac_output_l_h"]
+    assert steps[0]["gfr_l_h"] > steps[1]["gfr_l_h"] >= steps[2]["gfr_l_h"]
