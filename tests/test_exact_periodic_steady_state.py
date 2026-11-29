@@ -58,3 +58,12 @@ def test_solve_exact_steady_state_dose_scales_linearly():
     d_low = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=2.0, route="oral")
     d_high = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=4.0, route="oral")
     assert d_high == pytest.approx(2.0 * d_low, rel=1e-12)
+
+
+def test_solve_exact_steady_state_dose_roundtrips_target_css_avg():
+    ind = reference_individual("female")
+    m = PBPKModel(MIDAZOLAM, ind)
+    target = 0.08
+    dose = solve_exact_steady_state_dose(m, interval_h=6.0, target_css_avg_mg_l=target, route="oral")
+    ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=6.0, route="oral", dt_h=0.05)
+    assert ss["css_avg_mg_l"] == pytest.approx(target, rel=1e-2)
