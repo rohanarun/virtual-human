@@ -104,3 +104,21 @@ def test_invalid_weights_and_scales_rejected():
         model.kinetic_invariant_basis(rate_scales={"unknown": 1})
     with pytest.raises(ValueError):
         model.kinetic_invariant_basis(rate_scales={"auc": -1})
+
+
+def test_monomial_keys_do_not_collide_with_star_species():
+    """Regression for review comment on kinetic_residuals / basis: species
+    named A*B must not collide with monomial tuple (('A', 1), ('B', 1))."""
+    model = network(
+        ["A", "B", "A*B", "C"],
+        [
+            reaction("r1", {"A": 1, "B": 1}, {"C": 1}, 1.0),
+            reaction("r2", {"A*B": 1}, {"C": 1}, 1.0),
+        ],
+    )
+    res_a = model.kinetic_residuals({"A": 1})
+    assert any(v != 0 for v in res_a.values())
+    assert len(res_a) == 2
+    basis = model.kinetic_invariant_basis()
+    for inv in basis:
+        assert all(v == 0 for v in model.kinetic_residuals(inv).values())

@@ -189,18 +189,23 @@ class ReactionNetwork:
             values.append(k * (scale if isinstance(scale, Fraction) else Fraction(scale)))
         return values
 
-    def _monomial_columns(self, rates):
-        """Rate-weighted stoichiometry summed over reactions sharing a reactant monomial."""
+    def _monomial_entries(self, rates):
+        """Rate-weighted stoichiometry per distinct reactant monomial tuple.
+
+        Keeps canonical sorted ``(species_id, exponent)`` tuples as keys so
+        distinct monomials never collide when species IDs contain ``*`` or
+        ``^`` characters (for example species ``A``, ``B``, and ``A*B``).
+        """
         groups = {}
         for j, r in enumerate(self.reactions):
             groups.setdefault(tuple(sorted(r.reactants.items())), []).append(j)
-        columns = {}
+        entries = []
         for key, members in groups.items():
             column = [sum((rates[j] * self._stoich_exact[i][j] for j in members), Fraction(0))
                       for i in range(len(self.ids))]
             label = "*".join(s if n == 1 else f"{s}^{n}" for s, n in key) or "1"
-            columns[label] = column
-        return columns
+            entries.append((key, label, column))
+        return entries
 
     def kinetic_invariant_basis(self, rate_scales=None, exact_rates=None):
         """Exact basis of w with w . dC/dt = 0 for every state at these effective rates.
@@ -213,9 +218,9 @@ class ReactionNetwork:
         Rates are the exact values of the stored floats unless ``exact_rates``
         supplies rationals whose float equals the stored rate.
         """
-        columns = self._monomial_columns(self._exact_effective_rates(rate_scales, exact_rates))
+        entries = self._monomial_entries(self._exact_effective_rates(rate_scales, exact_rates))
         return tuple({s: w for s, w in zip(self.ids, vector) if w}
-                     for vector in _nullspace(list(columns.values()), len(self.ids)))
+                     for vector in _nullspace([col for _, _, col in entries], len(self.ids)))
 
     def kinetic_residuals(self, weights, rate_scales=None, exact_rates=None):
         """Exact residual of a declared linear invariant per reactant monomial.
@@ -228,9 +233,14 @@ class ReactionNetwork:
             raise ValueError("invariant must name known species")
         if any(isinstance(w, bool) or not isinstance(w, (int, Fraction)) for w in weights.values()):
             raise ValueError("invariant weights must be integers or Fractions")
-        columns = self._monomial_columns(self._exact_effective_rates(rate_scales, exact_rates))
-        return {label: sum((Fraction(weights.get(s, 0)) * column[i] for i, s in enumerate(self.ids)), Fraction(0))
-                for label, column in columns.items()}
+        entries = self._monomial_entries(self._exact_effective_rates(rate_scales, exact_rates))
+        out = {}
+        for key, label, column in entries:
+            val = sum((Fraction(weights.get(s, 0)) * column[i] for i, s in enumerate(self.ids)), Fraction(0))
+            if label in out:
+                label = f"{label}{key!r}"
+            out[label] = val
+        return out
 
     def to_graph(self):
         """Bipartite topology preserves multi-reactant stoichiometry and catalysts."""
