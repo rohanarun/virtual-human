@@ -222,3 +222,26 @@ def test_solve_exact_steady_state_dose_increases_with_interval():
     d_q6 = solve_exact_steady_state_dose(m, interval_h=6.0, target_css_avg_mg_l=2.5, route="oral")
     d_q12 = solve_exact_steady_state_dose(m, interval_h=12.0, target_css_avg_mg_l=2.5, route="oral")
     assert 0.0 < d_q6 < d_q12
+
+
+def test_solve_exact_steady_state_dose_infusion_roundtrip():
+    ind = reference_individual("female")
+    m = PBPKModel(MIDAZOLAM, ind)
+    target = 0.04
+    dose = solve_exact_steady_state_dose(
+        m,
+        interval_h=6.0,
+        target_css_avg_mg_l=target,
+        route="iv",
+        infusion_duration_h=1.0,
+    )
+    ss = exact_periodic_steady_state(
+        m,
+        dose_mg=dose,
+        interval_h=6.0,
+        route="iv",
+        infusion_duration_h=1.0,
+        dt_h=0.05,
+    )
+    assert dose > 0.0
+    assert ss["css_avg_mg_l"] == pytest.approx(target, rel=1e-2)
