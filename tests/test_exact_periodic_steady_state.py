@@ -473,3 +473,12 @@ def test_exact_periodic_steady_state_infusion_peak_lower_than_bolus():
     ss_inf = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="iv", infusion_duration_h=2.0, dt_h=0.05)
     assert ss_inf["css_max_mg_l"] < ss_bolus["css_max_mg_l"]
     assert ss_inf["css_avg_mg_l"] > 0.0
+
+
+def test_exact_periodic_steady_state_oral_peak_lower_than_iv_bolus():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    ss_iv = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="iv", infusion_duration_h=0.0, dt_h=0.05)
+    ss_po = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="oral", dt_h=0.05)
+    assert ss_po["css_max_mg_l"] < ss_iv["css_max_mg_l"]
+    assert ss_po["css_avg_mg_l"] > 0.0
