@@ -5,3 +5,10 @@ from .partition import Ionization, kp_all, kpu_all, predict_bp  # noqa: F401
 from .pbpk import Dose, PBPKModel, RealTimeSimulator  # noqa: F401
 from .physiology import Individual, make_individual, reference_individual, sample_population  # noqa: F401
 from .calibration import clearance_overrides  # noqa: F401
+from .clinical import (  # noqa: F401
+    apply_ddi_inhibitor,
+    apply_disease_state,
+    disease_model_overrides,
+    make_disease_cohort,
+    summarize_pkpd,
+)
