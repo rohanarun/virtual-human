@@ -160,3 +160,12 @@ def test_exact_steady_state_parameter_sweep_peff_positive():
     for row in rows:
         assert row["parameter_value"] > 0.0
         assert row["auc_interval_mg_h_l"] > 0.0
+
+
+def test_exact_steady_state_parameter_sweep_validation():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    with pytest.raises(ValueError):
+        exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, scales=(), parameter="clint_scale")
+    with pytest.raises(ValueError):
+        exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, scales=(1.0,), parameter="invalid_param")
