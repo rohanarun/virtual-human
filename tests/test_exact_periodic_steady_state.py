@@ -587,3 +587,11 @@ def test_exact_periodic_steady_state_css_avg_scales_linearly_with_dose():
     ss_2 = exact_periodic_steady_state(m, dose_mg=2.0, interval_h=6.0, route="oral", dt_h=0.05)
     ss_5 = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="oral", dt_h=0.05)
     assert ss_5["css_avg_mg_l"] == pytest.approx(2.5 * ss_2["css_avg_mg_l"], rel=1e-9)
+
+
+def test_exact_steady_state_parameter_sweep_clint_warfarin_decreases_exposure():
+    ind = reference_individual("female")
+    m = PBPKModel(WARFARIN_S, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=24.0, route="oral", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
+    assert len(rows) == 3
+    assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
