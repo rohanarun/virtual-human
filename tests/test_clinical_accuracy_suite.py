@@ -245,3 +245,11 @@ def test_cohort_triage_and_sensitivity_elasticity_finite():
         dt_h=0.2,
     )
     assert np.isfinite(sens["clint_scale"]["auc_elasticity"])
+
+
+def test_hepatic_extraction_and_shunt_bounds():
+    ind = reference_individual("male")
+    hep = classify_hepatic_extraction(WARFARIN_S, ind)
+    assert 0.0 <= hep["hepatic_extraction_ratio"] <= 1.0
+    shunt = simulate_portosystemic_shunt(MIDAZOLAM, ind, [Dose(0.0, 7.5, "oral")], shunt_fraction=0.5, t_end_h=12.0, dt_h=0.2)
+    assert shunt["shunt_auc_ratio"] >= 1.0
