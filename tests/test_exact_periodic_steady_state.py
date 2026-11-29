@@ -336,3 +336,11 @@ def test_solve_exact_steady_state_dose_warfarin_roundtrip():
     ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=24.0, route="oral", dt_h=0.25)
     assert dose > 0.0
     assert ss["css_avg_mg_l"] == pytest.approx(target, rel=1e-2)
+
+
+def test_exact_steady_state_parameter_sweep_peff_increases_css_avg():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="oral", scales=(0.25, 1.0, 2.0), parameter="peff_1e4_cm_s")
+    assert len(rows) == 3
+    assert rows[0]["css_avg_mg_l"] <= rows[1]["css_avg_mg_l"] <= rows[2]["css_avg_mg_l"]
