@@ -176,3 +176,20 @@ def test_cns_and_cardiac_risk_metrics_finite():
     card = assess_cardiac_risk(THEOPHYLLINE, ind, [Dose(0.0, 200.0, "oral")], t_end_h=12.0, dt_h=0.2)
     assert np.isfinite(cns["brain_to_plasma_unbound_auc_ratio"])
     assert np.isfinite(card["herg_safety_margin"])
+
+
+def test_hepatic_shunt_and_report_consistency():
+    ind = reference_individual("female")
+    hep = classify_hepatic_extraction(MIDAZOLAM, ind)
+    assert 0.0 <= hep["hepatic_extraction_ratio"] <= 1.0
+    rep = build_clinical_assessment(
+        THEOPHYLLINE,
+        ind,
+        [Dose(0.0, 200.0, "oral")],
+        disease_state="renal_impairment",
+        severity=0.5,
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert rep["compound"] == "theophylline"
+    assert rep["pkpd"]["mass_conserved_error_mg"] < 1e-10
