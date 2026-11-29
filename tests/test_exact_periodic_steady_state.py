@@ -579,3 +579,11 @@ def test_exact_periodic_steady_state_css_max_scales_linearly_with_dose():
     ss_2 = exact_periodic_steady_state(m, dose_mg=2.0, interval_h=6.0, route="oral", dt_h=0.05)
     ss_5 = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="oral", dt_h=0.05)
     assert ss_5["css_max_mg_l"] == pytest.approx(2.5 * ss_2["css_max_mg_l"], rel=1e-9)
+
+
+def test_exact_periodic_steady_state_css_avg_scales_linearly_with_dose():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    ss_2 = exact_periodic_steady_state(m, dose_mg=2.0, interval_h=6.0, route="oral", dt_h=0.05)
+    ss_5 = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="oral", dt_h=0.05)
+    assert ss_5["css_avg_mg_l"] == pytest.approx(2.5 * ss_2["css_avg_mg_l"], rel=1e-9)
