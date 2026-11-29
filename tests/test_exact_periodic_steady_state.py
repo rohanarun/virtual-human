@@ -181,3 +181,11 @@ def test_exact_periodic_steady_state_all_clinical_compounds():
         assert ss["css_avg_mg_l"] > 0.0
         assert ss["css_max_mg_l"] >= ss["css_avg_mg_l"]
         assert ss["auc_interval_mg_h_l"] > 0.0
+
+
+def test_solve_exact_steady_state_dose_monotone_with_target():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    d_low = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=1.5, route="oral")
+    d_high = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=3.0, route="oral")
+    assert 0.0 < d_low < d_high
