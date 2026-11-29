@@ -322,3 +322,26 @@ def test_precision_dosing_and_clinical_report_keys():
         dt_h=0.2,
     )
     assert {"pkpd", "hepatic", "oral_bioavailability", "organ_risk", "cns", "cardiac"}.issubset(rep.keys())
+
+
+def test_disease_progression_and_organ_drivers_complete():
+    ind = reference_individual("male")
+    traj = simulate_disease_progression(
+        MIDAZOLAM,
+        ind,
+        [Dose(0.0, 5.0, "iv")],
+        "heart_failure",
+        severities=(0.0, 0.5, 1.0),
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert len(traj) == 3
+    drivers = rank_organ_drivers(
+        THEOPHYLLINE,
+        ind,
+        [Dose(0.0, 200.0, "oral")],
+        severity=0.75,
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert set(drivers.keys()) == {"hepatic_impairment", "renal_impairment", "heart_failure"}
