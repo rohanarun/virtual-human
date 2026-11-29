@@ -284,3 +284,11 @@ def test_exact_periodic_steady_state_dt_refinement_consistency():
     ss_fine = exact_periodic_steady_state(m, dose_mg=200.0, interval_h=8.0, route="oral", dt_h=0.05)
     assert ss_fine["css_avg_mg_l"] == pytest.approx(ss_coarse["css_avg_mg_l"], rel=5e-2)
     assert ss_fine["auc_interval_mg_h_l"] == pytest.approx(ss_coarse["auc_interval_mg_h_l"], rel=5e-2)
+
+
+def test_exact_periodic_steady_state_auc_matches_css_avg_times_interval():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    interval_h = 8.0
+    ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=interval_h, route="oral", dt_h=0.1)
+    assert ss["auc_interval_mg_h_l"] == pytest.approx(ss["css_avg_mg_l"] * interval_h, rel=1e-2)
