@@ -603,3 +603,11 @@ def test_exact_steady_state_parameter_sweep_clint_theophylline_decreases_exposur
     rows = exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, route="oral", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_exact_steady_state_parameter_sweep_clint_theophylline_iv():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, route="iv", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
+    assert len(rows) == 3
+    assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
