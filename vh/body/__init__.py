@@ -55,3 +55,7 @@ from .partition_diag import (  # noqa: F401
     summarize_organ_exposure,
 )
 from .cardiotoxicity import assess_cardiac_risk  # noqa: F401
+from .hepatic_shunt import (  # noqa: F401
+    classify_hepatic_extraction,
+    simulate_portosystemic_shunt,
+)
