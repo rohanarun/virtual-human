@@ -364,3 +364,10 @@ def test_solve_exact_steady_state_dose_infusion_increases_with_interval():
         infusion_duration_h=0.5,
     )
     assert 0.0 < d_q4 < d_q8
+
+
+def test_exact_periodic_steady_state_min_avg_max_ordering():
+    ind = reference_individual("male")
+    m = PBPKModel(WARFARIN_S, ind)
+    ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=24.0, route="oral", dt_h=0.25)
+    assert ss["css_min_mg_l"] <= ss["css_avg_mg_l"] <= ss["css_max_mg_l"]
