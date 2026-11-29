@@ -292,3 +292,11 @@ def test_exact_periodic_steady_state_auc_matches_css_avg_times_interval():
     interval_h = 8.0
     ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=interval_h, route="oral", dt_h=0.1)
     assert ss["auc_interval_mg_h_l"] == pytest.approx(ss["css_avg_mg_l"] * interval_h, rel=1e-2)
+
+
+def test_exact_steady_state_parameter_sweep_fu_decreases_css_avg():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="oral", scales=(0.5, 1.0, 1.5), parameter="fu")
+    assert len(rows) == 3
+    assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
