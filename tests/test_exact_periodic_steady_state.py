@@ -116,3 +116,11 @@ def test_exact_periodic_steady_state_heart_failure_positive_exposure():
     ss_hf = exact_periodic_steady_state(d_model, dose_mg=5.0, interval_h=8.0, route="oral", dt_h=0.1)
     assert ss_hf["css_avg_mg_l"] > 0.0
     assert ss_hf["css_min_mg_l"] <= ss_hf["css_avg_mg_l"] <= ss_hf["css_max_mg_l"]
+
+
+def test_exact_periodic_steady_state_warfarin_positive_exposure():
+    ind = reference_individual("female")
+    m = PBPKModel(WARFARIN_S, ind)
+    ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=24.0, route="oral", dt_h=0.2)
+    assert ss["css_avg_mg_l"] > 0.0
+    assert ss["auc_interval_mg_h_l"] > 0.0
