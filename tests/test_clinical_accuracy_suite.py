@@ -40,6 +40,7 @@ from vh.body import (
     simulate_disease_progression,
     simulate_portosystemic_shunt,
     summarize_organ_exposure,
+    scale_regimen_for_individual,
     summarize_pkpd,
     titrate_regimen_to_window,
 )
@@ -299,3 +300,25 @@ def test_ddi_matrix_monotonic_inhibition_response():
     )
     assert mat["baseline"]["auc_ratio"] == pytest.approx(1.0)
     assert mat["strong"]["auc_ratio"] > mat["mild"]["auc_ratio"] > 1.0
+
+
+def test_precision_dosing_and_clinical_report_keys():
+    ind = reference_individual("male")
+    scaled = scale_regimen_for_individual(
+        THEOPHYLLINE,
+        ind,
+        base_dose_mg=200.0,
+        interval_h=12.0,
+        n_doses=2,
+        route="oral",
+    )
+    assert len(scaled["doses"]) == 2
+    assert scaled["adjusted_dose_mg"] > 0.0
+    rep = build_clinical_assessment(
+        THEOPHYLLINE,
+        ind,
+        [Dose(0.0, 200.0, "oral")],
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert {"pkpd", "hepatic", "oral_bioavailability", "organ_risk", "cns", "cardiac"}.issubset(rep.keys())
