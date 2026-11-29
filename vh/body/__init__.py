@@ -12,3 +12,8 @@ from .clinical import (  # noqa: F401
     make_disease_cohort,
     summarize_pkpd,
 )
+from .dosing import (  # noqa: F401
+    build_regimen,
+    evaluate_regimen,
+    recommend_maintenance_dose,
+)
