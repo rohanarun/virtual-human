@@ -65,3 +65,4 @@ from .stratification import (  # noqa: F401
     classify_exposure_tier,
     triage_cohort_regimen,
 )
+from .precision_dosing import compute_covariate_dose_multiplier, scale_regimen_for_individual  # noqa: F401
