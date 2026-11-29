@@ -30,3 +30,7 @@ from .compounds_clinical import (  # noqa: F401
 )
 from .cohort_eval import simulate_cohort_outcomes  # noqa: F401
 from .sensitivity import local_parameter_sensitivity  # noqa: F401
+from .progression import (  # noqa: F401
+    rank_organ_drivers,
+    simulate_disease_progression,
+)
