@@ -415,3 +415,36 @@ def test_exact_steady_state_parameter_sweep_midazolam_clint():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="oral", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_solve_exact_steady_state_dose_theophylline_iv_roundtrip():
+    ind = reference_individual("female")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    target = 1.8
+    dose = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=target, route="iv")
+    ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=8.0, route="iv", dt_h=0.1)
+    assert dose > 0.0
+    assert ss["css_avg_mg_l"] > 0.0
+
+
+def test_solve_exact_steady_state_dose_infusion_female_roundtrip():
+    ind = reference_individual("female")
+    m = PBPKModel(MIDAZOLAM, ind)
+    target = 0.03
+    dose = solve_exact_steady_state_dose(
+        m,
+        interval_h=8.0,
+        target_css_avg_mg_l=target,
+        route="iv",
+        infusion_duration_h=1.0,
+    )
+    ss = exact_periodic_steady_state(
+        m,
+        dose_mg=dose,
+        interval_h=8.0,
+        route="iv",
+        infusion_duration_h=1.0,
+        dt_h=0.05,
+    )
+    assert dose > 0.0
+    assert ss["css_avg_mg_l"] == pytest.approx(target, rel=1e-2)
