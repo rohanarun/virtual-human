@@ -50,3 +50,7 @@ from .absorption import (  # noqa: F401
     compare_bioavailability_in_disease,
     decompose_oral_bioavailability,
 )
+from .partition_diag import (  # noqa: F401
+    rank_tissue_partitioning,
+    summarize_organ_exposure,
+)
