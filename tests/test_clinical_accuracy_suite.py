@@ -345,3 +345,26 @@ def test_disease_progression_and_organ_drivers_complete():
         dt_h=0.2,
     )
     assert set(drivers.keys()) == {"hepatic_impairment", "renal_impairment", "heart_failure"}
+
+
+def test_disease_dose_adjustment_and_clinical_alerts():
+    ind = reference_individual("male")
+    adj = predict_disease_adjusted_dose(
+        WARFARIN_S,
+        ind,
+        5.0,
+        "oral",
+        "renal_impairment",
+        severity=0.6,
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert adj["adjusted_dose_mg"] > 0.0
+    alerts = evaluate_clinical_alerts(
+        THEOPHYLLINE,
+        ind,
+        [Dose(0.0, 200.0, "oral")],
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert isinstance(alerts["alerts"], list)
