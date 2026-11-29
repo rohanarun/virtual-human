@@ -9,6 +9,8 @@ from vh.body import (
     WARFARIN_S,
     Dose,
     PBPKModel,
+    apply_disease_state,
+    disease_model_overrides,
     exact_periodic_steady_state,
     exact_steady_state_parameter_sweep,
     solve_exact_steady_state_dose,
@@ -82,3 +84,14 @@ def test_exact_periodic_steady_state_longer_interval_lowers_css_avg():
     ss_short = exact_periodic_steady_state(m, dose_mg=200.0, interval_h=6.0, route="oral", dt_h=0.1)
     ss_long = exact_periodic_steady_state(m, dose_mg=200.0, interval_h=12.0, route="oral", dt_h=0.1)
     assert ss_short["css_avg_mg_l"] > ss_long["css_avg_mg_l"]
+
+
+def test_exact_periodic_steady_state_hepatic_impairment_increases_css_avg():
+    ind = reference_individual("male")
+    h_model = PBPKModel(MIDAZOLAM, ind)
+    d_ind = apply_disease_state(ind, "hepatic_impairment", severity=0.8)
+    ov = disease_model_overrides(MIDAZOLAM, d_ind, "hepatic_impairment", severity=0.8)
+    d_model = PBPKModel(MIDAZOLAM, d_ind, **ov)
+    ss_healthy = exact_periodic_steady_state(h_model, dose_mg=5.0, interval_h=8.0, route="oral", dt_h=0.1)
+    ss_hepatic = exact_periodic_steady_state(d_model, dose_mg=5.0, interval_h=8.0, route="oral", dt_h=0.1)
+    assert ss_hepatic["css_avg_mg_l"] > ss_healthy["css_avg_mg_l"]
