@@ -28,3 +28,4 @@ from .compounds_clinical import (  # noqa: F401
     evaluate_ddi_matrix,
     predict_disease_adjusted_dose,
 )
+from .cohort_eval import simulate_cohort_outcomes  # noqa: F401
