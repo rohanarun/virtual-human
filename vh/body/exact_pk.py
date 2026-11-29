@@ -97,6 +97,7 @@ def exact_periodic_steady_state(
         "css_max_mg_l": float(np.max(plasma)),
         "auc_interval_mg_h_l": auc_tau,
         "accumulation_index": float(1.0 / max(1.0 - float(np.max(np.linalg.eigvals(E_sub).real)), 1e-12)),
+        "swing_mg_l": float(float(np.max(plasma)) - float(np.min(plasma))),
         "fluctuation_index": float((float(np.max(plasma)) - float(np.min(plasma))) / max(float(auc_tau / float(interval_h)), 1e-18)),
         "peak_to_trough_ratio": float(float(np.max(plasma)) / max(float(np.min(plasma)), 1e-18)),
         "cl_total_plasma_l_h": float(model.p.cl_total_plasma_l_h),

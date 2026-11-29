@@ -504,3 +504,10 @@ def test_exact_periodic_steady_state_fluctuation_and_peak_trough_metrics():
         (ss["css_max_mg_l"] - ss["css_min_mg_l"]) / ss["css_avg_mg_l"],
         rel=1e-9,
     )
+
+
+def test_exact_periodic_steady_state_swing_matches_peak_minus_trough():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=8.0, route="oral", dt_h=0.1)
+    assert ss["swing_mg_l"] == pytest.approx(ss["css_max_mg_l"] - ss["css_min_mg_l"], rel=1e-12)
