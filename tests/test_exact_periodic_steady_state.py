@@ -206,3 +206,11 @@ def test_exact_steady_state_parameter_sweep_theophylline_clint():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, route="oral", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_exact_steady_state_parameter_sweep_warfarin_clint():
+    ind = reference_individual("female")
+    m = PBPKModel(WARFARIN_S, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=24.0, route="oral", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
+    assert len(rows) == 3
+    assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
