@@ -140,3 +140,13 @@ def test_exact_periodic_steady_state_scales_linearly_with_dose():
     ss2 = exact_periodic_steady_state(m, dose_mg=10.0, interval_h=8.0, route="oral", dt_h=0.1)
     assert ss2["css_avg_mg_l"] == pytest.approx(2.0 * ss1["css_avg_mg_l"], rel=1e-12)
     assert ss2["auc_interval_mg_h_l"] == pytest.approx(2.0 * ss1["auc_interval_mg_h_l"], rel=1e-12)
+
+
+def test_exact_steady_state_parameter_sweep_fu_bounds():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="oral", scales=(0.5, 1.0, 1.5), parameter="fu")
+    assert len(rows) == 3
+    for row in rows:
+        assert 1e-4 <= row["parameter_value"] <= 0.99
+        assert row["css_avg_mg_l"] > 0.0
