@@ -139,3 +139,24 @@ def exact_steady_state_parameter_sweep(
             "auc_interval_mg_h_l": ss["auc_interval_mg_h_l"],
         })
     return rows
+
+
+def solve_exact_steady_state_dose(
+    model: PBPKModel,
+    interval_h: float,
+    target_css_avg_mg_l: float,
+    route: str = "oral",
+    infusion_duration_h: float = 0.0,
+) -> float:
+    """Solve analytically for the per-interval dose achieving a target average steady-state plasma concentration."""
+    if target_css_avg_mg_l <= 0.0:
+        raise ValueError("target_css_avg_mg_l must be positive")
+    unit_ss = exact_periodic_steady_state(
+        model,
+        dose_mg=1.0,
+        interval_h=interval_h,
+        route=route,
+        infusion_duration_h=infusion_duration_h,
+    )
+    unit_avg = max(float(unit_ss["css_avg_mg_l"]), 1e-18)
+    return float(target_css_avg_mg_l / unit_avg)

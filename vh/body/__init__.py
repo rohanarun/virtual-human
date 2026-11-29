@@ -68,3 +68,4 @@ from .stratification import (  # noqa: F401
 from .precision_dosing import compute_covariate_dose_multiplier, scale_regimen_for_individual  # noqa: F401
 from .exact_pk import exact_periodic_steady_state  # noqa: F401
 from .exact_pk import exact_steady_state_parameter_sweep  # noqa: F401
+from .exact_pk import solve_exact_steady_state_dose  # noqa: F401
