@@ -61,3 +61,7 @@ from .hepatic_shunt import (  # noqa: F401
 )
 from .cns_barrier import assess_cns_penetration  # noqa: F401
 from .report import build_clinical_assessment  # noqa: F401
+from .stratification import (  # noqa: F401
+    classify_exposure_tier,
+    triage_cohort_regimen,
+)
