@@ -253,3 +253,18 @@ def test_hepatic_extraction_and_shunt_bounds():
     assert 0.0 <= hep["hepatic_extraction_ratio"] <= 1.0
     shunt = simulate_portosystemic_shunt(MIDAZOLAM, ind, [Dose(0.0, 7.5, "oral")], shunt_fraction=0.5, t_end_h=12.0, dt_h=0.2)
     assert shunt["shunt_auc_ratio"] >= 1.0
+
+
+def test_steady_state_exposure_bounds_across_cycles():
+    ind = reference_individual("male")
+    ss = predict_steady_state_exposure(
+        THEOPHYLLINE,
+        ind,
+        maintenance_dose_mg=200.0,
+        interval_h=8.0,
+        route="oral",
+        n_cycles=5,
+        dt_h=0.2,
+    )
+    assert ss["css_min_mg_l"] <= ss["css_avg_mg_l"] <= ss["css_max_mg_l"]
+    assert ss["accumulation_index"] > 0.0
