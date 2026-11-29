@@ -17,3 +17,7 @@ from .dosing import (  # noqa: F401
     evaluate_regimen,
     recommend_maintenance_dose,
 )
+from .biomarkers import (  # noqa: F401
+    assess_organ_risk,
+    compare_disease_sensitivity,
+)

@@ -127,9 +127,9 @@ def disease_model_overrides(
 
     if key in ("hepatic_impairment", "cirrhosis") and compound.fu < 0.9:
         bound_frac = 1.0 - compound.fu
-        # Mild hypoalbuminemia increase with cirrhosis while preserving
-        # overall clearance reduction when hepatic CLint drops strongly.
-        new_fu = min(0.99, compound.fu + bound_frac * 0.12 * sev)
+        # Keep unbound fraction shift modest so reduced hepatic intrinsic
+        # clearance/flow lowers total clearance in cirrhosis.
+        new_fu = min(0.99, compound.fu + bound_frac * 0.03 * sev)
         bp = compound.bp if compound.bp is not None else predict_bp(
             compound.logp, compound.ionization, new_fu, ind.hematocrit
         )
