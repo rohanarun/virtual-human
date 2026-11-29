@@ -368,3 +368,25 @@ def test_disease_dose_adjustment_and_clinical_alerts():
         dt_h=0.2,
     )
     assert isinstance(alerts["alerts"], list)
+
+
+def test_therapeutic_margin_and_organ_exposure_positive():
+    ind = reference_individual("male")
+    margin = compute_therapeutic_margin(
+        THEOPHYLLINE,
+        ind,
+        [Dose(0.0, 200.0, "oral")],
+        min_efficacious_auc=0.1,
+        max_tolerable_cmax=100.0,
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert margin["therapeutic_index_ratio"] > 0.0
+    exp = summarize_organ_exposure(
+        MIDAZOLAM,
+        ind,
+        [Dose(0.0, 5.0, "iv")],
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert "plasma" in exp and "liver" in exp
