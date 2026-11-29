@@ -1,0 +1,100 @@
+"""Analytical matrix-exponential steady-state and clearance diagnostics."""
+
+from __future__ import annotations
+
+import numpy as np
+from scipy.linalg import expm
+
+from .clinical import apply_disease_state, disease_model_overrides, summarize_pkpd
+from .compound import Compound
+from .pbpk import Dose, PBPKModel
+from .physiology import Individual
+
+
+def exact_periodic_steady_state(
+    model: PBPKModel,
+    dose_mg: float,
+    interval_h: float,
+    route: str = "oral",
+    infusion_duration_h: float = 0.0,
+    dt_h: float = 0.05,
+) -> dict:
+    """Compute exact closed-form periodic steady-state x* = (I - E)^{-1} b for repeated dosing.
+
+    For linear time-invariant PBPK dynamics x(t+tau) = E x(t) + b over dosing interval tau,
+    the unique periodic steady state just before a dose satisfies (I - E) x_pre = b, and
+    immediately post-dose satisfies x_post = x_pre + u_dose. This avoids multi-cycle
+    truncation error for slow-clearing drugs or long intervals.
+    """
+    if dose_mg <= 0.0:
+        raise ValueError("dose_mg must be positive")
+    if interval_h <= 0.0:
+        raise ValueError("interval_h must be positive")
+    if route not in ("iv", "oral"):
+        raise ValueError(f"Unsupported route {route!r}; expected 'iv' or 'oral'")
+
+    n = model.M.shape[0]
+    active_idx = [i for i, name in enumerate(model.names) if name not in model.SINKS]
+    idx_map = {orig_i: sub_i for sub_i, orig_i in enumerate(active_idx)}
+
+    if route == "iv" and infusion_duration_h > 0.0:
+        dur = min(float(infusion_duration_h), float(interval_h))
+        rem = max(0.0, float(interval_h) - dur)
+        E1, f1 = model.propagator(dur, float(dose_mg) / dur)
+        E2, f2 = model.propagator(rem, 0.0)
+        E = E2 @ E1
+        b = E2 @ f1 + f2
+        E_sub = E[np.ix_(active_idx, active_idx)]
+        b_sub = b[active_idx]
+        x_pre_sub = np.linalg.solve(np.eye(len(active_idx)) - E_sub, b_sub)
+        x_pre = np.zeros(n)
+        for orig_i, sub_i in idx_map.items():
+            x_pre[orig_i] = x_pre_sub[sub_i]
+        x_post = x_pre.copy()
+    else:
+        E, _ = model.propagator(float(interval_h), 0.0)
+        u0 = np.zeros(n)
+        if route == "oral":
+            u0[model.ix["stomach"]] = float(dose_mg)
+        else:
+            u0[model.ix["venous"]] = float(dose_mg)
+        b = E @ u0
+        E_sub = E[np.ix_(active_idx, active_idx)]
+        b_sub = b[active_idx]
+        x_pre_sub = np.linalg.solve(np.eye(len(active_idx)) - E_sub, b_sub)
+        x_pre = np.zeros(n)
+        for orig_i, sub_i in idx_map.items():
+            x_pre[orig_i] = x_pre_sub[sub_i]
+        x_post = x_pre + u0
+
+    # Sample trajectory across one interval starting from x_post
+    n_steps = max(2, int(round(float(interval_h) / float(dt_h))) + 1)
+    grid = np.linspace(0.0, float(interval_h), n_steps)
+    xs = np.zeros((n_steps, n))
+    xs[0] = x_post
+    cur = x_post.copy()
+    for i in range(1, n_steps):
+        step_h = float(grid[i] - grid[i - 1])
+        inf_rate = float(dose_mg) / float(infusion_duration_h) if (route == "iv" and infusion_duration_h > 0.0 and grid[i - 1] < infusion_duration_h) else 0.0
+        Ei, fi = model.propagator(step_h, inf_rate)
+        cur = Ei @ cur + fi
+        xs[i] = cur
+
+    obs = model.observe(xs)
+    plasma = np.asarray(obs["plasma"], dtype=float)
+    auc_tau = float(np.trapezoid(plasma, grid))
+
+    return {
+        "compound": model.compound.name,
+        "route": route,
+        "interval_h": float(interval_h),
+        "css_min_mg_l": float(np.min(plasma)),
+        "css_avg_mg_l": float(auc_tau / float(interval_h)),
+        "css_max_mg_l": float(np.max(plasma)),
+        "auc_interval_mg_h_l": auc_tau,
+        "accumulation_index": float(1.0 / max(1.0 - float(np.max(np.linalg.eigvals(E_sub).real)), 1e-12)),
+        "cl_total_plasma_l_h": float(model.p.cl_total_plasma_l_h),
+        "vss_l": float(model.p.vss_l),
+        "effective_half_life_h": float(model.p.effective_half_life_h),
+        "terminal_half_life_h": float(model.terminal_half_life_h(route=route)),
+    }
