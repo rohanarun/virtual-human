@@ -60,3 +60,4 @@ from .hepatic_shunt import (  # noqa: F401
     simulate_portosystemic_shunt,
 )
 from .cns_barrier import assess_cns_penetration  # noqa: F401
+from .report import build_clinical_assessment  # noqa: F401
