@@ -222,3 +222,26 @@ def test_renal_impairment_reduces_gfr_and_preserves_mass():
         dt_h=0.2,
     )
     assert curve[0]["gfr_ml_min"] > curve[1]["gfr_ml_min"]
+
+
+def test_cohort_triage_and_sensitivity_elasticity_finite():
+    ind = reference_individual("female")
+    triage = simulate_cohort_outcomes(
+        MIDAZOLAM,
+        [Dose(0.0, 5.0, "iv")],
+        n_subjects=6,
+        seed=31,
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert triage["n_subjects"] == 6
+    sens = local_parameter_sensitivity(
+        THEOPHYLLINE,
+        ind,
+        [Dose(0.0, 200.0, "oral")],
+        parameters=("fu", "clint_scale"),
+        perturbation=0.05,
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert np.isfinite(sens["clint_scale"]["auc_elasticity"])
