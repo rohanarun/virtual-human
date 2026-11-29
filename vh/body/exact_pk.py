@@ -102,3 +102,40 @@ def exact_periodic_steady_state(
         "effective_half_life_h": float(model.p.effective_half_life_h),
         "terminal_half_life_h": float(model.terminal_half_life_h(route=route)),
     }
+
+
+def exact_steady_state_parameter_sweep(
+    model: PBPKModel,
+    dose_mg: float,
+    interval_h: float,
+    route: str = "oral",
+    scales: tuple[float, ...] = (0.5, 0.75, 1.0, 1.25, 1.5),
+    parameter: str = "clint_scale",
+) -> list[dict]:
+    """Sweep a scalar model override parameter across exact periodic steady states."""
+    if not scales:
+        raise ValueError("scales must be non-empty")
+    if parameter not in ("clint_scale", "fu", "peff_1e4_cm_s"):
+        raise ValueError(f"Unsupported parameter {parameter!r}")
+    rows: list[dict] = []
+    base_ov = dict(model.overrides)
+    for sc in scales:
+        val = float(sc)
+        if parameter == "fu":
+            val = float(np.clip(model.p.fu * val, 1e-4, 0.99))
+        elif parameter == "peff_1e4_cm_s":
+            base_peff = float(model.compound.peff_1e4_cm_s or 1.0)
+            val = max(1e-4, base_peff * val)
+        ov = dict(base_ov)
+        ov[parameter] = val
+        m_sc = PBPKModel(model.compound, model.ind, **ov)
+        ss = exact_periodic_steady_state(m_sc, dose_mg=dose_mg, interval_h=interval_h, route=route)
+        rows.append({
+            "scale": float(sc),
+            "parameter_value": val,
+            "css_min_mg_l": ss["css_min_mg_l"],
+            "css_avg_mg_l": ss["css_avg_mg_l"],
+            "css_max_mg_l": ss["css_max_mg_l"],
+            "auc_interval_mg_h_l": ss["auc_interval_mg_h_l"],
+        })
+    return rows

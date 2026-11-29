@@ -10,6 +10,7 @@ from vh.body import (
     Dose,
     PBPKModel,
     exact_periodic_steady_state,
+    exact_steady_state_parameter_sweep,
     reference_individual,
 )
 
@@ -40,3 +41,11 @@ def test_exact_periodic_steady_state_validation():
         exact_periodic_steady_state(m, dose_mg=5.0, interval_h=0.0)
     with pytest.raises(ValueError):
         exact_periodic_steady_state(m, dose_mg=5.0, interval_h=24.0, route="sc")
+
+
+def test_exact_steady_state_parameter_sweep_monotonic_clearance():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="iv", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
+    assert len(rows) == 3
+    assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
