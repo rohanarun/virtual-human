@@ -371,3 +371,13 @@ def test_exact_periodic_steady_state_min_avg_max_ordering():
     m = PBPKModel(WARFARIN_S, ind)
     ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=24.0, route="oral", dt_h=0.25)
     assert ss["css_min_mg_l"] <= ss["css_avg_mg_l"] <= ss["css_max_mg_l"]
+
+
+def test_exact_steady_state_parameter_sweep_peff_theophylline():
+    ind = reference_individual("female")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, route="oral", scales=(0.5, 1.0, 1.5), parameter="peff_1e4_cm_s")
+    assert len(rows) == 3
+    for r in rows:
+        assert r["parameter_value"] > 0.0
+        assert r["css_avg_mg_l"] > 0.0
