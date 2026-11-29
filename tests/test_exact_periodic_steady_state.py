@@ -106,3 +106,13 @@ def test_exact_periodic_steady_state_renal_impairment_theophylline():
     ss_healthy = exact_periodic_steady_state(h_model, dose_mg=200.0, interval_h=8.0, route="oral", dt_h=0.1)
     ss_renal = exact_periodic_steady_state(d_model, dose_mg=200.0, interval_h=8.0, route="oral", dt_h=0.1)
     assert ss_renal["css_avg_mg_l"] >= ss_healthy["css_avg_mg_l"]
+
+
+def test_exact_periodic_steady_state_heart_failure_positive_exposure():
+    ind = reference_individual("male")
+    d_ind = apply_disease_state(ind, "heart_failure", severity=0.8)
+    ov = disease_model_overrides(MIDAZOLAM, d_ind, "heart_failure", severity=0.8)
+    d_model = PBPKModel(MIDAZOLAM, d_ind, **ov)
+    ss_hf = exact_periodic_steady_state(d_model, dose_mg=5.0, interval_h=8.0, route="oral", dt_h=0.1)
+    assert ss_hf["css_avg_mg_l"] > 0.0
+    assert ss_hf["css_min_mg_l"] <= ss_hf["css_avg_mg_l"] <= ss_hf["css_max_mg_l"]
