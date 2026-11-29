@@ -168,3 +168,11 @@ def test_polypharmacy_ddi_increases_auc_and_preserves_mass():
     )
     assert res["auc_fold_change"] > 1.0
     assert res["combined"]["mass_conserved_error_mg"] < 1e-10
+
+
+def test_cns_and_cardiac_risk_metrics_finite():
+    ind = reference_individual("male")
+    cns = assess_cns_penetration(MIDAZOLAM, ind, [Dose(0.0, 5.0, "iv")], t_end_h=12.0, dt_h=0.2)
+    card = assess_cardiac_risk(THEOPHYLLINE, ind, [Dose(0.0, 200.0, "oral")], t_end_h=12.0, dt_h=0.2)
+    assert np.isfinite(cns["brain_to_plasma_unbound_auc_ratio"])
+    assert np.isfinite(card["herg_safety_margin"])
