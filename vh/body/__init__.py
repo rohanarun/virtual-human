@@ -29,3 +29,4 @@ from .compounds_clinical import (  # noqa: F401
     predict_disease_adjusted_dose,
 )
 from .cohort_eval import simulate_cohort_outcomes  # noqa: F401
+from .sensitivity import local_parameter_sensitivity  # noqa: F401
