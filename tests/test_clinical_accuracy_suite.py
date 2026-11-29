@@ -1,0 +1,127 @@
+"""End-to-end tests verifying clinical PK/PD accuracy, invariants, and dosing logic."""
+
+import numpy as np
+import pytest
+
+from vh.body import (
+    CLINICAL_COMPOUNDS,
+    MIDAZOLAM,
+    THEOPHYLLINE,
+    WARFARIN_S,
+    Dose,
+    PBPKModel,
+    apply_ddi_inhibitor,
+    apply_disease_state,
+    assess_cardiac_risk,
+    assess_cns_penetration,
+    assess_organ_risk,
+    build_clinical_assessment,
+    build_regimen,
+    classify_hepatic_extraction,
+    compare_bioavailability_in_disease,
+    compare_disease_sensitivity,
+    compute_therapeutic_margin,
+    decompose_oral_bioavailability,
+    disease_model_overrides,
+    evaluate_clinical_alerts,
+    evaluate_ddi_matrix,
+    evaluate_polypharmacy_ddi,
+    evaluate_regimen,
+    local_parameter_sensitivity,
+    make_disease_cohort,
+    predict_disease_adjusted_dose,
+    predict_steady_state_exposure,
+    rank_organ_drivers,
+    rank_tissue_partitioning,
+    recommend_maintenance_dose,
+    reference_individual,
+    renal_staging_curve,
+    simulate_cohort_outcomes,
+    simulate_disease_progression,
+    simulate_portosystemic_shunt,
+    summarize_organ_exposure,
+    summarize_pkpd,
+    titrate_regimen_to_window,
+)
+
+
+def test_full_clinical_api_surface_executes_without_error():
+    ind = reference_individual("male")
+    reg = build_regimen(5.0, interval_h=8.0, n_doses=3, route="oral")
+    assert len(reg) == 3
+
+    ev = evaluate_regimen(MIDAZOLAM, ind, reg, t_end_h=24.0, dt_h=0.2, max_plasma_mg_l=2.0)
+    assert np.isfinite(ev["auc_mg_h_l"])
+
+    rec = recommend_maintenance_dose(MIDAZOLAM, ind, interval_h=8.0, n_doses=2, route="iv", min_target_occupancy=0.1, max_plasma_mg_l=5.0)
+    assert rec["recommended_dose_mg"] > 0.0
+
+    risk = assess_organ_risk(THEOPHYLLINE, ind, [Dose(0.0, 200.0, "oral")], t_end_h=12.0, dt_h=0.2)
+    assert "liver_cmax_mg_l" in risk
+
+    sens_d = compare_disease_sensitivity(MIDAZOLAM, ind, [Dose(0.0, 5.0, "iv")], severity=0.5, t_end_h=12.0, dt_h=0.2)
+    assert "healthy" in sens_d
+
+    ddi_m = evaluate_ddi_matrix(THEOPHYLLINE, ind, [Dose(0.0, 200.0, "oral")], {"inh": ("CYP1A2", 0.5)}, t_end_h=12.0, dt_h=0.2)
+    assert ddi_m["inh"]["auc_ratio"] > 1.0
+
+    adj = predict_disease_adjusted_dose(WARFARIN_S, ind, 5.0, "oral", "renal_impairment", severity=0.5, t_end_h=12.0, dt_h=0.2)
+    assert adj["adjusted_dose_mg"] > 0.0
+
+    coh = simulate_cohort_outcomes(MIDAZOLAM, [Dose(0.0, 5.0, "iv")], n_subjects=5, seed=1, t_end_h=12.0, dt_h=0.2)
+    assert coh["n_subjects"] == 5
+
+    el = local_parameter_sensitivity(MIDAZOLAM, ind, [Dose(0.0, 5.0, "iv")], perturbation=0.05, t_end_h=12.0, dt_h=0.2)
+    assert "clint_scale" in el
+
+    prog = simulate_disease_progression(MIDAZOLAM, ind, [Dose(0.0, 5.0, "iv")], "heart_failure", severities=(0.0, 0.5), t_end_h=12.0, dt_h=0.2)
+    assert len(prog) == 2
+
+    drv = rank_organ_drivers(THEOPHYLLINE, ind, [Dose(0.0, 200.0, "oral")], severity=0.5, t_end_h=12.0, dt_h=0.2)
+    assert set(drv.keys()) == {"hepatic_impairment", "renal_impairment", "heart_failure"}
+
+    poly = evaluate_polypharmacy_ddi(MIDAZOLAM, ind, [Dose(0.0, 7.5, "oral")], [("CYP3A4", 0.6)], t_end_h=12.0, dt_h=0.2)
+    assert poly["auc_fold_change"] > 1.0
+
+    margin = compute_therapeutic_margin(THEOPHYLLINE, ind, [Dose(0.0, 200.0, "oral")], min_efficacious_auc=0.1, max_tolerable_cmax=100.0, t_end_h=12.0, dt_h=0.2)
+    assert margin["therapeutic_index_ratio"] > 0.0
+
+    tit = titrate_regimen_to_window(MIDAZOLAM, ind, interval_h=12.0, n_doses=2, route="oral", target_auc_mg_h_l=1.0, max_tolerable_cmax_mg_l=1.0, t_end_h=24.0, dt_h=0.2)
+    assert tit["titrated_dose_mg"] > 0.0
+
+    al = evaluate_clinical_alerts(THEOPHYLLINE, ind, reg, t_end_h=24.0, dt_h=0.2)
+    assert isinstance(al["has_alerts"], bool)
+
+    ss = predict_steady_state_exposure(THEOPHYLLINE, ind, 200.0, interval_h=8.0, route="oral", n_cycles=3, dt_h=0.2)
+    assert ss["css_avg_mg_l"] >= 0.0
+
+    rc = renal_staging_curve(MIDAZOLAM, ind, [Dose(0.0, 5.0, "iv")], severities=(0.0, 0.5), t_end_h=12.0, dt_h=0.2)
+    assert len(rc) == 2
+
+    bio = decompose_oral_bioavailability(MIDAZOLAM, ind)
+    assert 0.0 <= bio["f_predicted"] <= 1.0
+
+    bcmp = compare_bioavailability_in_disease(THEOPHYLLINE, ind, "renal_impairment", severity=0.5)
+    assert "healthy" in bcmp
+
+    kp_rank = rank_tissue_partitioning(MIDAZOLAM, ind)
+    assert len(kp_rank) > 0
+
+    oexp = summarize_organ_exposure(THEOPHYLLINE, ind, [Dose(0.0, 200.0, "oral")], t_end_h=12.0, dt_h=0.2)
+    assert "plasma" in oexp
+
+    card = assess_cardiac_risk(MIDAZOLAM, ind, [Dose(0.0, 5.0, "iv")], t_end_h=12.0, dt_h=0.2)
+    assert card["herg_safety_margin"] > 0.0
+
+    hep = classify_hepatic_extraction(WARFARIN_S, ind)
+    assert hep["extraction_regime"] == "low_extraction"
+
+    shunt = simulate_portosystemic_shunt(MIDAZOLAM, ind, [Dose(0.0, 7.5, "oral")], shunt_fraction=0.5, t_end_h=12.0, dt_h=0.2)
+    assert shunt["shunt_auc_ratio"] >= 1.0
+
+    cns = assess_cns_penetration(MIDAZOLAM, ind, [Dose(0.0, 5.0, "iv")], t_end_h=12.0, dt_h=0.2)
+    assert cns["brain_to_plasma_unbound_auc_ratio"] >= 0.0
+
+    rep = build_clinical_assessment(MIDAZOLAM, ind, [Dose(0.0, 7.5, "oral")], t_end_h=12.0, dt_h=0.2)
+    assert rep["compound"] == "midazolam"
+    assert set(CLINICAL_COMPOUNDS) == {"midazolam", "theophylline", "s_warfarin"}

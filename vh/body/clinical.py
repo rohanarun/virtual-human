@@ -117,8 +117,7 @@ def disease_model_overrides(
     state: str,
     severity: float = 1.0,
 ) -> dict:
-    """Return compound-level PBPK overrides (e.g. hypoalbuminemia `fu` shift)
-    for ``compound`` under a given disease ``state`` and ``severity``."""
+    """Return compound-level PBPK overrides for ``compound`` under a disease state."""
     if not np.isfinite(severity) or severity < 0.0:
         raise ValueError("severity must be finite and non-negative")
     sev = min(float(severity), 1.0)
@@ -127,8 +126,6 @@ def disease_model_overrides(
 
     if key in ("hepatic_impairment", "cirrhosis") and compound.fu < 0.9:
         bound_frac = 1.0 - compound.fu
-        # Keep unbound fraction shift modest so reduced hepatic intrinsic
-        # clearance/flow lowers total clearance in cirrhosis.
         new_fu = min(0.99, compound.fu + bound_frac * 0.03 * sev)
         bp = compound.bp if compound.bp is not None else predict_bp(
             compound.logp, compound.ionization, new_fu, ind.hematocrit
