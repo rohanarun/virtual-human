@@ -34,3 +34,7 @@ from .progression import (  # noqa: F401
     rank_organ_drivers,
     simulate_disease_progression,
 )
+from .interactions import (  # noqa: F401
+    compute_therapeutic_margin,
+    evaluate_polypharmacy_ddi,
+)
