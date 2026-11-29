@@ -563,3 +563,11 @@ def test_exact_periodic_steady_state_auc_scales_linearly_with_dose():
     ss_1 = exact_periodic_steady_state(m, dose_mg=100.0, interval_h=8.0, route="oral", dt_h=0.1)
     ss_3 = exact_periodic_steady_state(m, dose_mg=300.0, interval_h=8.0, route="oral", dt_h=0.1)
     assert ss_3["auc_interval_mg_h_l"] == pytest.approx(3.0 * ss_1["auc_interval_mg_h_l"], rel=1e-9)
+
+
+def test_exact_periodic_steady_state_css_min_scales_linearly_with_dose():
+    ind = reference_individual("female")
+    m = PBPKModel(WARFARIN_S, ind)
+    ss_2 = exact_periodic_steady_state(m, dose_mg=2.0, interval_h=24.0, route="oral", dt_h=0.25)
+    ss_6 = exact_periodic_steady_state(m, dose_mg=6.0, interval_h=24.0, route="oral", dt_h=0.25)
+    assert ss_6["css_min_mg_l"] == pytest.approx(3.0 * ss_2["css_min_mg_l"], rel=1e-9)
