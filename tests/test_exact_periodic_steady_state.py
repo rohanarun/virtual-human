@@ -511,3 +511,38 @@ def test_exact_periodic_steady_state_swing_matches_peak_minus_trough():
     m = PBPKModel(MIDAZOLAM, ind)
     ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=8.0, route="oral", dt_h=0.1)
     assert ss["swing_mg_l"] == pytest.approx(ss["css_max_mg_l"] - ss["css_min_mg_l"], rel=1e-12)
+
+
+def test_exact_steady_state_spectral_analysis_contractive_and_cycles():
+    from vh.body import exact_steady_state_spectral_analysis
+
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    res = exact_steady_state_spectral_analysis(m, interval_h=6.0, route="oral")
+    assert res["is_contractive"] is True
+    assert 0.0 <= res["dominant_multiplier"] < 1.0
+    assert 0.0 <= res["subdominant_multiplier"] <= res["dominant_multiplier"]
+    assert res["cycles_to_99pct_steady_state"] >= 1
+    assert res["asymptotic_accumulation_factor"] >= 1.0
+
+
+def test_exact_steady_state_spectral_analysis_longer_interval_fewer_cycles():
+    from vh.body import exact_steady_state_spectral_analysis
+
+    ind = reference_individual("male")
+    m = PBPKModel(WARFARIN_S, ind)
+    q12 = exact_steady_state_spectral_analysis(m, interval_h=12.0, route="oral")
+    q48 = exact_steady_state_spectral_analysis(m, interval_h=48.0, route="oral")
+    assert q48["dominant_multiplier"] < q12["dominant_multiplier"]
+    assert q48["cycles_to_99pct_steady_state"] <= q12["cycles_to_99pct_steady_state"]
+
+
+def test_exact_steady_state_spectral_analysis_invalid_inputs():
+    from vh.body import exact_steady_state_spectral_analysis
+
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    with pytest.raises(ValueError):
+        exact_steady_state_spectral_analysis(m, interval_h=0.0, route="oral")
+    with pytest.raises(ValueError):
+        exact_steady_state_spectral_analysis(m, interval_h=6.0, route="subcutaneous")
