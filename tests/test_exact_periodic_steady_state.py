@@ -300,3 +300,13 @@ def test_exact_steady_state_parameter_sweep_fu_decreases_css_avg():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="oral", scales=(0.5, 1.0, 1.5), parameter="fu")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_solve_exact_steady_state_dose_oral_roundtrip_theophylline():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    target = 2.0
+    dose = solve_exact_steady_state_dose(m, interval_h=8.0, target_css_avg_mg_l=target, route="oral")
+    ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=8.0, route="oral", dt_h=0.1)
+    assert dose > 0.0
+    assert ss["css_avg_mg_l"] == pytest.approx(target, rel=1e-2)
