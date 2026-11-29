@@ -619,3 +619,11 @@ def test_exact_steady_state_parameter_sweep_clint_warfarin_iv():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=24.0, route="iv", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_exact_steady_state_parameter_sweep_clint_midazolam_iv():
+    ind = reference_individual("female")
+    m = PBPKModel(MIDAZOLAM, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="iv", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
+    assert len(rows) == 3
+    assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
