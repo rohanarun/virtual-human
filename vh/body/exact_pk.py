@@ -160,3 +160,80 @@ def solve_exact_steady_state_dose(
     )
     unit_avg = max(float(unit_ss["css_avg_mg_l"]), 1e-18)
     return float(target_css_avg_mg_l / unit_avg)
+
+
+def exact_steady_state_spectral_analysis(
+    model: PBPKModel,
+    interval_h: float,
+    route: str = "oral",
+) -> dict:
+    """Compute exact modal relaxation and steady-state convergence diagnostics from E = exp(M_sub * tau)."""
+    if interval_h <= 0.0:
+        raise ValueError("interval_h must be positive")
+    if route not in ("iv", "oral"):
+        raise ValueError(f"Unsupported route {route!r}; expected 'iv' or 'oral'")
+
+    active_idx = [i for i, name in enumerate(model.names) if name not in model.SINKS]
+    if route == "iv":
+        reachable = set(model._iv_reachable_indices())
+        sub_idx = [i for i in active_idx if i in reachable]
+        if not sub_idx:
+            sub_idx = active_idx
+    else:
+        sub_idx = active_idx
+
+    M_sub = model.M[np.ix_(sub_idx, sub_idx)]
+    E_sub = expm(M_sub * float(interval_h))
+    eigvals = np.linalg.eigvals(E_sub)
+    mags = np.abs(eigvals)
+    rho = float(np.max(mags)) if len(mags) else 0.0
+    subdominant = sorted(float(x) for x in mags)
+    second_rho = subdominant[-2] if len(subdominant) >= 2 else 0.0
+
+    # Number of cycles to shrink worst non-unit transient mode below 1% (rho^k < 0.01)
+    if 0.0 < rho < 1.0:
+        cycles_to_99 = int(np.ceil(np.log(0.01) / np.log(rho)))
+        half_cycles = float(np.log(0.5) / np.log(rho))
+    else:
+        cycles_to_99 = 1 if rho <= 0.0 else 10**9
+        half_cycles = 0.0
+
+    # Exact closed-form asymptotic multi-dose accumulation ratio R_inf = 1 / (1 - rho) when 0 <= rho < 1
+    acc_ratio = float(1.0 / (1.0 - rho)) if 0.0 <= rho < 1.0 else float("inf")
+
+    return {
+        "compound": model.compound.name,
+        "route": route,
+        "interval_h": float(interval_h),
+        "dominant_multiplier": rho,
+        "subdominant_multiplier": second_rho,
+        "half_cycles_to_steady_state": half_cycles,
+        "cycles_to_99pct_steady_state": cycles_to_99,
+        "asymptotic_accumulation_factor": acc_ratio,
+        "is_contractive": bool(rho < 1.0),
+    }
+
+
+def exact_periodic_steady_state_schedule(
+    model: PBPKModel,
+    dose_mg: float,
+    intervals_h: tuple[float, ...] | list[float],
+    route: str = "oral",
+    infusion_duration_h: float = 0.0,
+    dt_h: float = 0.05,
+) -> list[dict]:
+    """Evaluate exact closed-form periodic steady states across multiple dosing intervals."""
+    if not intervals_h:
+        raise ValueError("intervals_h must be non-empty")
+    rows: list[dict] = []
+    for tau in intervals_h:
+        ss = exact_periodic_steady_state(
+            model,
+            dose_mg=dose_mg,
+            interval_h=float(tau),
+            route=route,
+            infusion_duration_h=infusion_duration_h,
+            dt_h=dt_h,
+        )
+        rows.append(ss)
+    return rows

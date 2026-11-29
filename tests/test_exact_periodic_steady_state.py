@@ -482,3 +482,13 @@ def test_exact_periodic_steady_state_oral_peak_lower_than_iv_bolus():
     ss_po = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="oral", dt_h=0.05)
     assert ss_po["css_max_mg_l"] < ss_iv["css_max_mg_l"]
     assert ss_po["css_avg_mg_l"] > 0.0
+
+
+def test_exact_periodic_steady_state_schedule_decreases_css_avg_with_interval():
+    from vh.body.exact_pk import exact_periodic_steady_state_schedule
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    rows = exact_periodic_steady_state_schedule(m, dose_mg=200.0, intervals_h=(6.0, 12.0, 24.0), route="oral", dt_h=0.1)
+    assert len(rows) == 3
+    assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+    assert [r["interval_h"] for r in rows] == [6.0, 12.0, 24.0]
