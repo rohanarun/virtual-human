@@ -326,3 +326,13 @@ def test_exact_periodic_steady_state_accumulation_index_finite():
     ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=24.0, route="oral", dt_h=0.25)
     assert ss["accumulation_index"] == pytest.approx(ss["accumulation_index"], nan_ok=False)
     assert ss["accumulation_index"] >= 1.0
+
+
+def test_solve_exact_steady_state_dose_warfarin_roundtrip():
+    ind = reference_individual("female")
+    m = PBPKModel(WARFARIN_S, ind)
+    target = 1.5
+    dose = solve_exact_steady_state_dose(m, interval_h=24.0, target_css_avg_mg_l=target, route="oral")
+    ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=24.0, route="oral", dt_h=0.25)
+    assert dose > 0.0
+    assert ss["css_avg_mg_l"] == pytest.approx(target, rel=1e-2)
