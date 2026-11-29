@@ -397,3 +397,13 @@ def test_exact_steady_state_parameter_sweep_fu_warfarin():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=24.0, route="oral", scales=(0.5, 1.0, 1.5), parameter="fu")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_exact_steady_state_parameter_sweep_peff_warfarin():
+    ind = reference_individual("male")
+    m = PBPKModel(WARFARIN_S, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=24.0, route="oral", scales=(0.5, 1.0, 1.5), parameter="peff_1e4_cm_s")
+    assert len(rows) == 3
+    for r in rows:
+        assert r["parameter_value"] > 0.0
+        assert r["css_avg_mg_l"] > 0.0
