@@ -255,3 +255,12 @@ def test_exact_periodic_steady_state_peak_trough_fluctuation_increases_with_inte
     fluct_q6 = ss_q6["css_max_mg_l"] - max(ss_q6["css_min_mg_l"], 1e-12)
     fluct_q12 = ss_q12["css_max_mg_l"] - max(ss_q12["css_min_mg_l"], 1e-12)
     assert fluct_q12 > fluct_q6
+
+
+def test_exact_periodic_steady_state_female_and_male_positive():
+    for sex in ("female", "male"):
+        ind = reference_individual(sex)
+        m = PBPKModel(THEOPHYLLINE, ind)
+        ss = exact_periodic_steady_state(m, dose_mg=200.0, interval_h=8.0, route="oral", dt_h=0.1)
+        assert ss["css_avg_mg_l"] > 0.0
+        assert ss["accumulation_index"] >= 1.0
