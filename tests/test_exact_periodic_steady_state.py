@@ -310,3 +310,11 @@ def test_solve_exact_steady_state_dose_oral_roundtrip_theophylline():
     ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=8.0, route="oral", dt_h=0.1)
     assert dose > 0.0
     assert ss["css_avg_mg_l"] == pytest.approx(target, rel=1e-2)
+
+
+def test_exact_steady_state_parameter_sweep_default_scales_length():
+    ind = reference_individual("female")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    rows = exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, route="oral")
+    assert len(rows) == 5
+    assert [r["scale"] for r in rows] == [0.5, 0.75, 1.0, 1.25, 1.5]
