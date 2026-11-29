@@ -124,3 +124,10 @@ def test_exact_periodic_steady_state_warfarin_positive_exposure():
     ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=24.0, route="oral", dt_h=0.2)
     assert ss["css_avg_mg_l"] > 0.0
     assert ss["auc_interval_mg_h_l"] > 0.0
+
+
+def test_exact_periodic_steady_state_accumulation_index_ge_one():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    ss = exact_periodic_steady_state(m, dose_mg=200.0, interval_h=8.0, route="oral", dt_h=0.1)
+    assert ss["accumulation_index"] >= 1.0
