@@ -1,4 +1,4 @@
-"""Longitudinal disease progression trajectories and renal/hepatic clearance staging."""
+"""Longitudinal disease severity trajectories and organ exposure driver ranking."""
 
 from __future__ import annotations
 
@@ -13,13 +13,12 @@ from .physiology import Individual
 def simulate_disease_progression(
     compound: Compound,
     base_ind: Individual,
-    doses_per_stage: list[Dose],
+    doses: list[Dose],
     state: str,
     severities: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0),
     t_end_h: float = 24.0,
     dt_h: float = 0.1,
 ) -> list[dict]:
-    """Simulate exposure and target engagement across progressive disease severities."""
     if not severities:
         raise ValueError("severities must be non-empty")
     rows: list[dict] = []
@@ -28,7 +27,7 @@ def simulate_disease_progression(
         d_ind = apply_disease_state(base_ind, state=state, severity=s_clamped)
         ov = disease_model_overrides(compound, d_ind, state=state, severity=s_clamped)
         model = PBPKModel(compound, d_ind, **ov)
-        summary = summarize_pkpd(model, doses_per_stage, t_end_h=t_end_h, dt_h=dt_h)
+        summary = summarize_pkpd(model, doses, t_end_h=t_end_h, dt_h=dt_h)
         rows.append({
             "severity": s_clamped,
             "cardiac_output_l_h": float(d_ind.cardiac_output),
@@ -46,7 +45,6 @@ def rank_organ_drivers(
     t_end_h: float = 24.0,
     dt_h: float = 0.1,
 ) -> dict[str, float]:
-    """Compare relative AUC fold changes across single-organ disease states."""
     base_auc = max(
         summarize_pkpd(PBPKModel(compound, base_ind), doses, t_end_h=t_end_h, dt_h=dt_h)["auc_mg_h_l"],
         1e-18,
