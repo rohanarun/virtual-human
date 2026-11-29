@@ -240,3 +240,78 @@ def exact_periodic_steady_state_schedule(
         )
         rows.append(ss)
     return rows
+
+
+def predict_steady_state_clinical_state(
+    compound: Compound,
+    ind: Individual,
+    dose_mg: float,
+    interval_h: float,
+    route: str = "oral",
+    disease_state: str = "healthy",
+    severity: float = 0.0,
+    infusion_duration_h: float = 0.0,
+    dt_h: float = 0.05,
+) -> dict:
+    """Predict exact closed-form periodic steady state under a clinical disease state."""
+    d_ind = apply_disease_state(ind, state=disease_state, severity=severity)
+    ov = disease_model_overrides(compound, d_ind, state=disease_state, severity=severity)
+    model = PBPKModel(compound, d_ind, **ov)
+    ss = exact_periodic_steady_state(
+        model,
+        dose_mg=dose_mg,
+        interval_h=interval_h,
+        route=route,
+        infusion_duration_h=infusion_duration_h,
+        dt_h=dt_h,
+    )
+    ss["disease_state"] = disease_state
+    ss["severity"] = float(min(max(severity, 0.0), 1.0))
+    return ss
+
+
+def predict_steady_state_ddi(
+    compound: Compound,
+    ind: Individual,
+    dose_mg: float,
+    interval_h: float,
+    enzyme: str,
+    inhibition_fraction: float,
+    route: str = "oral",
+    gut_inhibition_fraction: float | None = None,
+    infusion_duration_h: float = 0.0,
+    dt_h: float = 0.05,
+) -> dict:
+    """Predict exact periodic steady state and AUC fold-change under enzyme inhibition DDI."""
+    from .clinical import apply_ddi_inhibitor
+
+    baseline = exact_periodic_steady_state(
+        PBPKModel(compound, ind),
+        dose_mg=dose_mg,
+        interval_h=interval_h,
+        route=route,
+        infusion_duration_h=infusion_duration_h,
+        dt_h=dt_h,
+    )
+    ddi_ind = apply_ddi_inhibitor(
+        ind,
+        enzyme=enzyme,
+        inhibition_fraction=inhibition_fraction,
+        gut_inhibition_fraction=gut_inhibition_fraction,
+    )
+    inhibited = exact_periodic_steady_state(
+        PBPKModel(compound, ddi_ind),
+        dose_mg=dose_mg,
+        interval_h=interval_h,
+        route=route,
+        infusion_duration_h=infusion_duration_h,
+        dt_h=dt_h,
+    )
+    base_auc = max(float(baseline["auc_interval_mg_h_l"]), 1e-18)
+    inhibited["enzyme"] = enzyme
+    inhibited["inhibition_fraction"] = float(inhibition_fraction)
+    inhibited["auc_fold_change"] = float(inhibited["auc_interval_mg_h_l"] / base_auc)
+    inhibited["css_avg_fold_change"] = float(
+        inhibited["css_avg_mg_l"] / max(float(baseline["css_avg_mg_l"]), 1e-18)
+    )
+    return inhibited
