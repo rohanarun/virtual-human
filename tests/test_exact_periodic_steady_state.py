@@ -464,3 +464,12 @@ def test_solve_exact_steady_state_dose_warfarin_iv_positive():
     ss = exact_periodic_steady_state(m, dose_mg=dose, interval_h=24.0, route="iv", dt_h=0.25)
     assert dose > 0.0
     assert ss["css_avg_mg_l"] > 0.0
+
+
+def test_exact_periodic_steady_state_infusion_peak_lower_than_bolus():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    ss_bolus = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="iv", infusion_duration_h=0.0, dt_h=0.05)
+    ss_inf = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="iv", infusion_duration_h=2.0, dt_h=0.05)
+    assert ss_inf["css_max_mg_l"] < ss_bolus["css_max_mg_l"]
+    assert ss_inf["css_avg_mg_l"] > 0.0
