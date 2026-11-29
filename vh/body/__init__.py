@@ -38,3 +38,7 @@ from .interactions import (  # noqa: F401
     compute_therapeutic_margin,
     evaluate_polypharmacy_ddi,
 )
+from .titration import (  # noqa: F401
+    evaluate_clinical_alerts,
+    titrate_regimen_to_window,
+)
