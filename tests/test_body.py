@@ -38,6 +38,23 @@ def test_iv_auc_equals_dose_over_clearance(mdz):
     assert auc == pytest.approx(dose / cl, rel=0.01)
 
 
+def test_terminal_half_life_matches_simulated_terminal_slope(mdz):
+    """terminal_half_life_h() (eigenvalue) vs an independent referee: the
+    log-linear slope of the simulated IV plasma curve's terminal phase.
+    ln2*Vss/CL is only the effective (MRT) half-life and must be shorter."""
+    sim = mdz.simulate([Dose(0, 5.0, "iv")], t_end_h=120, dt_h=0.25)
+    t, c = sim["time_h"], sim["plasma"]
+    late = (t >= 60) & (c > 0)
+    slope = np.polyfit(t[late], np.log(c[late]), 1)[0]
+    fitted = np.log(2) / -slope
+    assert fitted == pytest.approx(mdz.terminal_half_life_h(), rel=0.02)
+    # midazolam reference male: effective ~2.6 h, terminal ~4.1 h (issue #4)
+    assert mdz.p.effective_half_life_h == pytest.approx(2.61, rel=0.02)
+    assert mdz.terminal_half_life_h() == pytest.approx(4.14, rel=0.02)
+    assert mdz.p.half_life_h == mdz.p.effective_half_life_h  # alias unchanged
+    assert "t1/2,terminal" in mdz.summary()
+
+
 def test_steady_state_infusion(mdz):
     rate = 1.0  # mg/h
     sim = mdz.simulate([Dose(0, rate * 100, "iv", 100.0)], t_end_h=99, dt_h=1.0)
@@ -95,3 +112,26 @@ def test_bridge_kd_free_energy_roundtrip_and_kinetics():
     t = np.linspace(0, 1, 101)
     occ = kinetic_occupancy(t, np.full_like(t, 1.8), 1.8, koff_per_h=60.0)
     assert occ[-1] == pytest.approx(0.5, abs=1e-6)
+
+
+def test_iv_terminal_half_life_ignores_slower_unvisited_gut_transit():
+    """Regression for issue #4 review: IV terminal half-life must reflect
+    compartments reachable from an IV dose, not slower gut transit states."""
+    ind = reference_individual("male")
+    kp_small = {k: 0.01 for k in ind.volumes}
+    m = PBPKModel(
+        MIDAZOLAM,
+        ind,
+        renal_filtration=0.0,
+        clint_hepatic_l_h=1e5,
+        peff_1e4_cm_s=0.0,
+        kp=kp_small,
+    )
+    sim = m.simulate([Dose(0.0, 5.0, "iv")], t_end_h=6.0, dt_h=0.005)
+    t, c = sim["time_h"], sim["plasma"]
+    fit_mask = (t >= 1.0) & (t <= 5.0) & (c > 0)
+    slope = np.polyfit(t[fit_mask], np.log(c[fit_mask]), 1)[0]
+    fitted_t_half = np.log(2) / -slope
+    assert m.terminal_half_life_h("iv") == pytest.approx(fitted_t_half, rel=0.01)
+    assert m.terminal_half_life_h("iv") < 0.06
+    assert m.terminal_half_life_h("oral") == pytest.approx(0.32875, rel=1e-4)
