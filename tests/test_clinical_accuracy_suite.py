@@ -152,3 +152,19 @@ def test_multi_compound_ddi_and_safety_margin_consistency():
         assert base["mass_conserved_error_mg"] < 1e-10
         assert base["auc_mg_h_l"] > 0.0
         assert base["cmax_mg_l"] > 0.0
+
+
+def test_polypharmacy_ddi_increases_auc_and_preserves_mass():
+    ind = reference_individual("female")
+    res = evaluate_polypharmacy_ddi(
+        MIDAZOLAM,
+        ind,
+        [Dose(0.0, 7.5, "oral")],
+        inhibitor_steps=[("CYP3A4", 0.75)],
+        disease_state="hepatic_impairment",
+        severity=0.5,
+        t_end_h=12.0,
+        dt_h=0.2,
+    )
+    assert res["auc_fold_change"] > 1.0
+    assert res["combined"]["mass_conserved_error_mg"] < 1e-10
