@@ -214,3 +214,11 @@ def test_exact_steady_state_parameter_sweep_warfarin_clint():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=24.0, route="oral", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_solve_exact_steady_state_dose_increases_with_interval():
+    ind = reference_individual("male")
+    m = PBPKModel(THEOPHYLLINE, ind)
+    d_q6 = solve_exact_steady_state_dose(m, interval_h=6.0, target_css_avg_mg_l=2.5, route="oral")
+    d_q12 = solve_exact_steady_state_dose(m, interval_h=12.0, target_css_avg_mg_l=2.5, route="oral")
+    assert 0.0 < d_q6 < d_q12
