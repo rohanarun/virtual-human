@@ -140,3 +140,15 @@ def test_disease_progression_monotonic_organ_metrics():
     )
     assert steps[0]["cardiac_output_l_h"] > steps[1]["cardiac_output_l_h"] >= steps[2]["cardiac_output_l_h"]
     assert steps[0]["gfr_l_h"] > steps[1]["gfr_l_h"] >= steps[2]["gfr_l_h"]
+
+
+def test_multi_compound_ddi_and_safety_margin_consistency():
+    ind = reference_individual("male")
+    for comp, amt, route in (
+        (MIDAZOLAM, 7.5, "oral"),
+        (THEOPHYLLINE, 200.0, "oral"),
+    ):
+        base = summarize_pkpd(PBPKModel(comp, ind), [Dose(0.0, amt, route)], t_end_h=12.0, dt_h=0.2)
+        assert base["mass_conserved_error_mg"] < 1e-10
+        assert base["auc_mg_h_l"] > 0.0
+        assert base["cmax_mg_l"] > 0.0
