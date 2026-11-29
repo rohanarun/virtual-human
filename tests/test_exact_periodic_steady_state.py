@@ -415,3 +415,12 @@ def test_exact_steady_state_parameter_sweep_midazolam_clint():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=5.0, interval_h=6.0, route="oral", scales=(0.5, 1.0, 2.0), parameter="clint_scale")
     assert len(rows) == 3
     assert rows[0]["css_avg_mg_l"] > rows[1]["css_avg_mg_l"] > rows[2]["css_avg_mg_l"]
+
+
+def test_exact_periodic_steady_state_infusion_css_max_lower_for_longer_infusion():
+    ind = reference_individual("male")
+    m = PBPKModel(MIDAZOLAM, ind)
+    ss_bolus = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="iv", infusion_duration_h=0.0, dt_h=0.05)
+    ss_slow = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=6.0, route="iv", infusion_duration_h=2.0, dt_h=0.05)
+    assert ss_slow["css_max_mg_l"] < ss_bolus["css_max_mg_l"]
+    assert ss_slow["css_avg_mg_l"] > 0.0
