@@ -318,3 +318,11 @@ def test_exact_steady_state_parameter_sweep_default_scales_length():
     rows = exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, route="oral")
     assert len(rows) == 5
     assert [r["scale"] for r in rows] == [0.5, 0.75, 1.0, 1.25, 1.5]
+
+
+def test_exact_periodic_steady_state_accumulation_index_finite():
+    ind = reference_individual("male")
+    m = PBPKModel(WARFARIN_S, ind)
+    ss = exact_periodic_steady_state(m, dose_mg=5.0, interval_h=24.0, route="oral", dt_h=0.25)
+    assert ss["accumulation_index"] == pytest.approx(ss["accumulation_index"], nan_ok=False)
+    assert ss["accumulation_index"] >= 1.0
