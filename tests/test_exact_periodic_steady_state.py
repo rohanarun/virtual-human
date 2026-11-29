@@ -169,3 +169,15 @@ def test_exact_steady_state_parameter_sweep_validation():
         exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, scales=(), parameter="clint_scale")
     with pytest.raises(ValueError):
         exact_steady_state_parameter_sweep(m, dose_mg=200.0, interval_h=8.0, scales=(1.0,), parameter="invalid_param")
+
+
+def test_exact_periodic_steady_state_all_clinical_compounds():
+    from vh.body import CLINICAL_COMPOUNDS
+    ind = reference_individual("male")
+    for name, comp in CLINICAL_COMPOUNDS.items():
+        m = PBPKModel(comp, ind)
+        ss = exact_periodic_steady_state(m, dose_mg=10.0, interval_h=8.0, route="oral", dt_h=0.2)
+        assert ss["css_min_mg_l"] >= 0.0
+        assert ss["css_avg_mg_l"] > 0.0
+        assert ss["css_max_mg_l"] >= ss["css_avg_mg_l"]
+        assert ss["auc_interval_mg_h_l"] > 0.0
