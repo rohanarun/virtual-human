@@ -2,14 +2,15 @@
 
     python scripts/build_demo.py
 
-Inlines web/vh-md.js, web/vh-pbpk.js, web/demo-app.js and the exported data
-(web/data/*.json, validation summaries) into:
+Inlines the engines (web/vh-*.js), the page code (web/*-app.js) and the exported
+data (web/data/*, validation summaries) into:
   web/dist/artifact.html   body-only page (published as a claude.ai artifact)
   web/dist/index.html      standalone page (open locally in any browser)
 """
 
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
@@ -54,10 +55,13 @@ def main():
     data = {"chignolin": protein("chignolin"), "trpcage": protein("trpcage"),
             "body": json.loads((WEB / "data" / "body.json").read_text()), "evidence": evidence()}
     data_js = "window.VH_DATA = " + json.dumps(data, separators=(",", ":")) + ";"
+    anatomy = {k: base64.b64encode((WEB / "data" / f"anatomy_{k}.bin.gz").read_bytes()).decode() for k in ("male", "female")}
+    data_js += "\nwindow.VH_ANATOMY = " + json.dumps(anatomy) + ";"
     template = (WEB / "demo_template.html").read_text()
     scripts = "\n".join(
         f"<script>\n{s}\n</script>" for s in (
-            data_js, (WEB / "vh-md.js").read_text(), (WEB / "vh-pbpk.js").read_text(), (WEB / "demo-app.js").read_text())
+            data_js, (WEB / "vh-md.js").read_text(), (WEB / "vh-pbpk.js").read_text(), (WEB / "vh-body3d.js").read_text(),
+            (WEB / "demo-app.js").read_text(), (WEB / "body3d-app.js").read_text())
     )
     page = template.replace("<!--SCRIPTS-->", scripts)
     out = WEB / "dist"

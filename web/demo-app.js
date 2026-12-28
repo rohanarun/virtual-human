@@ -1,4 +1,5 @@
-/* Virtual Human demo: wires the two tested engines (vh-md.js, vh-pbpk.js) to the page. */
+/* Virtual Human demo: wires the two tested engines (vh-md.js, vh-pbpk.js) to the page.
+ * The 3D body (body3d-app.js) reads the running patient through window.VH_APP. */
 (function () {
   "use strict";
   const DATA = window.VH_DATA;
@@ -250,6 +251,7 @@
     hist = { t: [0], c: [0], occ: [0] }; given = 0; debt = 0; cMaxSeen = 1;
     patientSel.value = key;
     updateSummary();
+    if (window.VH_APP && window.VH_APP.onPatient) window.VH_APP.onPatient();
   }
   function giveDose(mg, route) {
     pat.dose(mg, route, route === "iv" ? 2 / 60 : 0);
@@ -502,6 +504,20 @@
   updateMolReadouts(performance.now()); updateBodyReadouts();
   drawMol(); drawSpark(); drawPK(); drawOcc(); drawBodyMap(performance.now());
 
+  window.VH_APP = {
+    fmt, heat,
+    individual: () => pk.ind,
+    // total concentration in every tissue and in whole blood, as in the circulation diagram
+    levels() {
+      const o = pat.observe(), ng_ml = {};
+      for (const t of pk.tissues) ng_ml[t] = o[t] * 1000;
+      ng_ml.arterial = (pat.x[pk.ix.arterial] / pk.V.arterial) * 1000;
+      ng_ml.venous = (pat.x[pk.ix.venous] / pk.V.venous) * 1000;
+      return { ng_ml, cmax: Math.max(1, cMaxSeen * 1.5), time_h: o.time_h };
+    },
+    onPatient: null, frame3d: null,
+  };
+
   let last = performance.now(), lastUI = 0;
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -510,6 +526,7 @@
     drawMol();
     if (bodyPlaying) advanceBody(dt * speed);
     drawPK(); drawOcc(); drawBodyMap(now);
+    if (window.VH_APP.frame3d) window.VH_APP.frame3d(now, dt);
     if (now - lastUI > 200) { updateMolReadouts(now); updateBodyReadouts(); drawSpark(); lastUI = now; }
     requestAnimationFrame(frame);
   }

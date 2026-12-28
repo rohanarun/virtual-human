@@ -11,3 +11,4 @@ venv/
 outputs/
 # transfer bundle used to sync code into this folder
 .vh_sync*
+.cache/

@@ -1,0 +1,141 @@
+{
+ "male": {
+  "source": "BodyParts3D 4.0 (lung lobes from 3.0)",
+  "structures": 2197,
+  "triangles": 939629,
+  "height_m": 1.7194,
+  "closed_structures": 2196,
+  "organ_volumes": {
+   "liver": {
+    "mesh_ml": 1439.7,
+    "at_reference_height_ml": 1544.2,
+    "icrp89_ml": 1714.3,
+    "ratio": 0.901
+   },
+   "kidney": {
+    "mesh_ml": 208.1,
+    "at_reference_height_ml": 223.1,
+    "icrp89_ml": 295.2,
+    "ratio": 0.756
+   },
+   "spleen": {
+    "mesh_ml": 112.5,
+    "at_reference_height_ml": 120.7,
+    "icrp89_ml": 141.5,
+    "ratio": 0.853
+   },
+   "pancreas": {
+    "mesh_ml": 64.3,
+    "at_reference_height_ml": 69.0,
+    "icrp89_ml": 133.3,
+    "ratio": 0.517
+   },
+   "brain": {
+    "mesh_ml": 1546.9,
+    "at_reference_height_ml": 1659.0,
+    "icrp89_ml": 1394.2,
+    "ratio": 1.19
+   },
+   "heart": {
+    "mesh_ml": 255.9,
+    "at_reference_height_ml": 274.4,
+    "icrp89_ml": 314.3,
+    "ratio": 0.873
+   },
+   "muscle": {
+    "mesh_ml": 18788.8,
+    "at_reference_height_ml": 20151.5,
+    "icrp89_ml": 27619.0,
+    "ratio": 0.73
+   },
+   "bone": {
+    "mesh_ml": 5595.4,
+    "at_reference_height_ml": 6001.2,
+    "icrp89_ml": 8076.9,
+    "ratio": 0.743
+   },
+   "skin": {
+    "mesh_ml": 3424.3,
+    "at_reference_height_ml": 3672.7,
+    "icrp89_ml": 3027.5,
+    "ratio": 1.213
+   }
+  },
+  "centre_x_cm": {
+   "liver": -2.9,
+   "spleen": 8.7,
+   "heart": 2.1
+  },
+  "lung_volume_ml": 3245,
+  "registration": {
+   "landmarks": 40,
+   "leave_one_out_rms_mm": 4.46,
+   "leave_one_out_max_mm": 8.77
+  },
+  "tucked_under_skin": {
+   "vertices": 1136995,
+   "moved": 21290,
+   "largest_move_mm": 11.53
+  },
+  "placement": {
+   "branches": 279,
+   "in_correct_lobe": 257,
+   "points_in_any_lobe": 0.947,
+   "misses": [
+    "Lateral branch of right superior segmental artery",
+    "Left posterior segmental vein",
+    "Left superior segmental artery",
+    "Left superior segmental bronchial tree",
+    "Right lateral basal segmental bronchial tree",
+    "Right medial basal segmental bronchial tree",
+    "Right superior segmental bronchial tree",
+    "Superior branch of right superior segmental artery"
+   ],
+   "liver_vessel_points_in_liver": 0.932
+  },
+  "surface_deviation": {
+   "points": 130672,
+   "median_mm": 0.041,
+   "p99_mm": 0.507,
+   "max_mm": 4.87
+  }
+ },
+ "female": {
+  "source": "Human Reference Atlas, 3D Reference Organ Set for Female v1.5",
+  "structures": 799,
+  "triangles": 562451,
+  "height_m": 1.6663,
+  "closed_structures": 393,
+  "organ_volumes": {
+   "brain": {
+    "mesh_ml": 1539.8,
+    "at_reference_height_ml": 1441.3,
+    "icrp89_ml": 1250.0,
+    "ratio": 1.153
+   },
+   "liver": {
+    "mesh_ml": 2134.2,
+    "at_reference_height_ml": 1997.7,
+    "icrp89_ml": 1333.3,
+    "ratio": 1.498
+   },
+   "kidney": {
+    "mesh_ml": 434.9,
+    "at_reference_height_ml": 407.1,
+    "icrp89_ml": 261.9,
+    "ratio": 1.555
+   },
+   "spleen": {
+    "mesh_ml": 189.5,
+    "at_reference_height_ml": 177.4,
+    "icrp89_ml": 122.6,
+    "ratio": 1.446
+   }
+  },
+  "centre_x_cm": {
+   "liver": -3.2,
+   "spleen": 8.0,
+   "heart": 2.8
+  }
+ }
+}
