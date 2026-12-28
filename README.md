@@ -18,13 +18,30 @@ that predicts what a drug does in a person — with a **real-time browser demo**
 > or a validation report in `docs/`, checked against an independent engine, an
 > exact analytic result, or experiment.
 
+## The body in 3D
+
 <p align="center">
-  <img src="docs/img/body_3d.jpg" width="900" alt="The 3D body: organs and vessels, muscles, skeleton, and a cutaway along the midline">
+  <img src="docs/img/body_3d_drug.jpg" width="900" alt="Four front views of the 3D body at 2 minutes, 10 minutes, 1 hour and 8 hours after a swallowed dose. The gut lights up first, then the liver, then the whole body, then everything fades.">
 </p>
 
-> The 3D body in the same page: real scanned anatomy, with every structure linked to the tissue the whole-body model
-> computes. Shown in natural colours; by default it is coloured by drug level as a dose spreads. Open
-> [`web/dist/index.html`](web/dist/index.html) in a browser.
+> **A 7.5 mg midazolam tablet moving through the reference man.** The gut wall takes it up first, the liver next, then
+> blood carries it everywhere, and by 8 hours most of it is gone. Every colour is the level `vh.body` computes for that
+> tissue, on one scale for all four moments.
+
+<p align="center">
+  <img src="docs/img/body_3d.jpg" width="900" alt="The male body: organs and vessels, muscles from behind, skeleton, and a cutaway along the midline">
+</p>
+<p align="center">
+  <img src="docs/img/body_3d_female.jpg" width="900" alt="The female body: organs, vessels, partial skeleton, and a closer view of the torso">
+</p>
+
+> **Real scanned anatomy, not modelled shapes**: 2,197 structures in the male body (top) and 799 in the female (bottom),
+> in natural colours. The female scan has no skull, ribs or arm bones, and its vessels cover only the trunk. How
+> accurate they are, and where they fall short: [`docs/validation_anatomy.md`](docs/validation_anatomy.md).
+> To turn, cut and dose them yourself, download [`web/dist/index.html`](web/dist/index.html) and open it in a browser.
+>
+> Adapted from BodyParts3D, © The Database Center for Life Science, and the Human Reference Atlas (Browne & Schlehlein),
+> both CC BY 4.0. [Sources and changes](data/anatomy/ATTRIBUTION.md).
 
 ## Two directions at once
 
