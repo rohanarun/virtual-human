@@ -24,8 +24,8 @@ that predicts what a drug does in a person — with a **real-time browser demo**
   <img src="docs/img/body_3d_drug.jpg" width="900" alt="Four front views of the 3D body at 2 minutes, 10 minutes, 1 hour and 8 hours after a swallowed dose. The gut lights up first, then the liver, then the whole body, then everything fades.">
 </p>
 
-> **A 7.5 mg midazolam tablet moving through the reference man.** The gut wall takes it up first, the liver next, then
-> blood carries it everywhere, and by 8 hours most of it is gone. Every colour is the level `vh.body` computes for that
+> **A 7.5 mg oral dose of midazolam moving through the reference man.** The gut wall takes it up first, the liver next, then
+> blood carries it everywhere. By 8 hours the blood level is about 90 % below its 1-hour value. Every colour is the level `vh.body` computes for that
 > tissue, on one scale for all four moments.
 
 <p align="center">
