@@ -1,12 +1,14 @@
 <title>Virtual Human</title>
+<meta name="claude:search" content="Interactive simulator of the human body. A 3D anatomy viewer built from whole-body scans shows organs, muscles, skeleton, vessels and a cutaway, coloured by drug level as a simulated dose spreads. Below it, a live atom-by-atom protein simulation and a virtual patient with dosing controls and charts.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: an instrument console. Masthead with the time-scale ruler, two live
-   consoles side by side (atoms on a dark scope screen | the body as a PBPK
-   circulation diagram), then the evidence. Stacks to one column on phones. */
+/* Layout: an instrument console. Masthead with the time-scale ruler, the 3D body
+   across the full width, two live consoles side by side (atoms on a dark scope
+   screen | the body as a PBPK circulation diagram), then the evidence. Stacks to
+   one column on phones. */
 :root {
   --bg: #EEF1F6;
   --panel: #FFFFFF;
@@ -125,6 +127,43 @@ select { font: 14px var(--font-body); color: var(--ink); background: var(--panel
 .bridge .note { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
 .summary { font-size: 12.5px; color: var(--muted); font-family: var(--font-data); line-height: 1.6; }
 
+/* 3D body */
+.b3-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+.b3-view { position: relative; background: var(--scope); border-radius: 8px; overflow: hidden; height: clamp(440px, 78vh, 780px); }
+.b3-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.b3-view canvas:active { cursor: grabbing; }
+.b3-view canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.b3-hud span:last-child { white-space: nowrap; }
+.b3-hud { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; color: var(--scope-ink); font: 12px var(--font-data); }
+.b3-msg { position: absolute; inset: 0; display: grid; place-content: center; padding: 32px; text-align: center; color: var(--scope-ink); }
+.b3-msg[hidden], .b3-tip[hidden], .b3-cut[hidden], .b3-legend[hidden], #b3-clear[hidden] { display: none; }
+.b3-tip { position: absolute; pointer-events: none; max-width: 260px; padding: 6px 9px; border-radius: 6px; background: rgba(6, 10, 20, 0.88); color: #EEF2FA; font-size: 12.5px; line-height: 1.35; display: grid; }
+.b3-tip b { font-weight: 600; } .b3-tip span { color: var(--scope-ink); font-family: var(--font-data); font-size: 11.5px; }
+.b3-turn { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.b3-turn button { min-width: 32px; min-height: 30px; padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(160, 176, 210, 0.35); background: rgba(6, 10, 20, 0.6); color: var(--scope-ink); font: 500 12px var(--font-body); cursor: pointer; }
+.b3-turn button:hover { border-color: var(--scope-ink); }
+.b3-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.b3-side h3 { font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.b3-side h3 small { font: 11px var(--font-data); color: var(--muted); }
+.b3-rows { display: grid; }
+.b3-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: 13.5px var(--font-body); text-align: left; cursor: pointer; }
+.b3-row i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--line); }
+.b3-row em { font: 12.5px var(--font-data); font-variant-numeric: tabular-nums; }
+.b3-row:hover:not(:disabled), .b3-row[aria-pressed="true"] { background: var(--accent-soft); }
+.b3-row[aria-pressed="true"] { font-weight: 600; }
+.b3-row:disabled { cursor: default; color: var(--muted); }
+.b3-layers { display: flex; flex-wrap: wrap; gap: 6px; }
+.b3-layer { border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); padding: 5px 9px; font: 500 12.5px var(--font-body); cursor: pointer; }
+.b3-layer[data-mode="1"] { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+.b3-layer[data-mode="2"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.b3-layer:disabled { opacity: 0.45; cursor: default; }
+.seg button:disabled { opacity: 0.4; cursor: default; }
+.b3-legend { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; gap: 8px; align-items: center; font: 11px var(--font-data); color: var(--muted); }
+.b3-legend i { height: 8px; border-radius: 4px; }
+.b3-cut { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.b3-cut input { flex: 1 1 160px; }
+.b3-note { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
 /* evidence */
 .evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 18px; }
 .ev { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
@@ -140,6 +179,11 @@ footer a { color: var(--accent); }
 @media (max-width: 1080px) {
   .consoles, .evidence { grid-template-columns: minmax(0, 1fr); }
   .masthead { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 820px) {
+  .b3-grid { grid-template-columns: minmax(0, 1fr); }
+  .b3-view { height: min(72vh, 620px); }
+  .b3-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
 }
 @media (max-width: 560px) {
   .body-grid { grid-template-columns: minmax(0, 1fr); }
@@ -161,6 +205,60 @@ footer a { color: var(--accent); }
       <div class="ruler-key"><span style="--k: var(--accent)">Atoms: femtosecond steps</span><span style="--k: var(--drug)">Body: minutes to days</span></div>
     </div>
   </header>
+
+  <section class="console body-console" aria-labelledby="b3-title">
+    <div class="console-head">
+      <div>
+        <div class="eyebrow">vh.anatomy · from whole-body scans</div>
+        <h2 id="b3-title">Human body</h2>
+        <p>Real anatomy, drawn to scale. Drug level colours each structure by what the model below computes for its tissue. Point at anything to name it.</p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="What to show">
+          <button type="button" data-b3-view="organs">Organs</button>
+          <button type="button" data-b3-view="skin">Skin</button>
+          <button type="button" data-b3-view="muscles">Muscles</button>
+          <button type="button" data-b3-view="skeleton">Skeleton</button>
+          <button type="button" data-b3-view="vessels">Vessels</button>
+          <button type="button" data-b3-view="section">Cutaway</button>
+        </div>
+        <div class="seg" role="group" aria-label="Colour by">
+          <button type="button" data-b3-colour="drug">Drug level</button>
+          <button type="button" data-b3-colour="anatomy">Natural colour</button>
+        </div>
+      </div>
+    </div>
+    <div class="b3-grid">
+      <div class="b3-view" id="b3-view">
+        <canvas id="b3-canvas" tabindex="0" role="img" aria-label="3D human body. Arrow keys turn it, plus and minus zoom."></canvas>
+        <div class="b3-hud"><span id="b3-who"></span><span id="b3-time"></span></div>
+        <div class="b3-tip" id="b3-tip" hidden></div>
+        <div class="b3-msg" id="b3-msg">Loading the body…</div>
+        <div class="b3-turn" role="group" aria-label="Camera">
+          <button type="button" data-b3-turn="0">Front</button><button type="button" data-b3-turn="180">Back</button><button type="button" data-b3-turn="90">Side</button>
+          <button type="button" id="b3-in" aria-label="Zoom in">+</button><button type="button" id="b3-out" aria-label="Zoom out">−</button>
+        </div>
+      </div>
+      <div class="b3-side">
+        <div class="b3-cut" id="b3-cut" hidden>
+          <div class="seg" role="group" aria-label="Cut direction">
+            <button type="button" data-b3-axis="x">Left–right</button><button type="button" data-b3-axis="z">Front–back</button><button type="button" data-b3-axis="y">Top–bottom</button>
+          </div>
+          <input type="range" id="b3-cutpos" min="0.02" max="0.98" step="0.002" value="0.5" aria-label="Cut position">
+        </div>
+        <h3>Drug level <small>ng/mL</small></h3>
+        <div class="b3-rows" id="b3-rows"></div>
+        <button type="button" class="btn" id="b3-clear" hidden>Show the whole body</button>
+        <div class="b3-legend" id="b3-legend"><span id="b3-lo"></span><i id="b3-ramp"></i><span id="b3-hi"></span></div>
+        <div class="b3-layers" id="b3-layers" role="group" aria-label="Layers"></div>
+        <div class="controls">
+          <button type="button" class="btn dose" data-b3-dose="dose-iv">Give 2 mg IV</button>
+          <button type="button" class="btn dose" data-b3-dose="dose-po">Give 7.5 mg by mouth</button>
+        </div>
+        <p class="b3-note" id="b3-note"></p>
+      </div>
+    </div>
+  </section>
 
   <main class="consoles">
     <section class="console" aria-labelledby="atoms-title">
@@ -295,6 +393,7 @@ footer a { color: var(--accent); }
 
   <footer>
     <span>Code: <a href="https://github.com/rohanarun/virtual-human" target="_blank" rel="noopener">github.com/rohanarun/virtual-human</a> (private) · validation reports in <span class="mono">docs/</span></span>
+    <span>3D anatomy: BodyParts3D, © The Database Center for Life Science (<a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">CC BY 4.0</a>) and Human Reference Atlas, Browne &amp; Schlehlein (<a href="https://doi.org/10.48539/HBM352.BTSQ.586" target="_blank" rel="noopener">CC BY 4.0</a>), adapted.</span>
     <span>Research software. Not a medical device.</span>
   </footer>
 </div>

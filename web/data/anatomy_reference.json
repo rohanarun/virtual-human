@@ -1,0 +1,10 @@
+{
+ "male": {
+  "positions_sha256": "1e44ffd20126698dd6fc97656286f232cb1a11bc8cec0d5d8a22cffe13bf19e2",
+  "indices_sha256": "ebc5c977049aec9f702c8dd85fd4bdf6fceed1e8c2c78254cbe9e349baca814e"
+ },
+ "female": {
+  "positions_sha256": "34a2d8a48caba16133bde80e1471fd943902d1e9d6b9793819821feb65e310c0",
+  "indices_sha256": "958129c2ca22dc4ce6ea26746cfa93e16dac9f4c5c910e64b992dfbf5cd9bb6d"
+ }
+}

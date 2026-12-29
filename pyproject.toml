@@ -28,6 +28,8 @@ dependencies = [
 prep = ["openmm>=8.1", "pdbfixer>=1.9"]
 # the quantum accuracy ceiling (rungs 4-5): ab initio electronic structure + geometry optimization
 quantum = ["pyscf>=2.5", "geometric>=1.0"]
+# rebuilding and validating the 3D anatomy (the built files are in web/data)
+anatomy = ["meshoptimizer>=0.2.20a5", "trimesh>=4", "rtree>=1", "embreex>=2.17"]
 dev = ["pytest>=8", "matplotlib>=3.8", "openmm>=8.1", "pdbfixer>=1.9", "pyscf>=2.5", "geometric>=1.0"]
 
 [tool.setuptools.packages.find]

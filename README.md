@@ -18,6 +18,31 @@ that predicts what a drug does in a person — with a **real-time browser demo**
 > or a validation report in `docs/`, checked against an independent engine, an
 > exact analytic result, or experiment.
 
+## The body in 3D
+
+<p align="center">
+  <img src="docs/img/body_3d_drug.jpg" width="900" alt="Four front views of the 3D body at 2 minutes, 10 minutes, 1 hour and 8 hours after a swallowed dose. The gut lights up first, then the liver, then the whole body, then everything fades.">
+</p>
+
+> **A 7.5 mg oral dose of midazolam moving through the reference man.** The gut wall takes it up first, the liver next, then
+> blood carries it everywhere. By 8 hours the blood level is about 90 % below its 1-hour value. Every colour is the level `vh.body` computes for that
+> tissue, on one scale for all four moments.
+
+<p align="center">
+  <img src="docs/img/body_3d.jpg" width="900" alt="The male body: organs and vessels, muscles from behind, skeleton, and a cutaway along the midline">
+</p>
+<p align="center">
+  <img src="docs/img/body_3d_female.jpg" width="900" alt="The female body: organs, vessels, partial skeleton, and a closer view of the torso">
+</p>
+
+> **Real scanned anatomy, not modelled shapes**: 2,197 structures in the male body (top) and 799 in the female (bottom),
+> in natural colours. The female scan has no skull, ribs or arm bones, and its vessels cover only the trunk. How
+> accurate they are, and where they fall short: [`docs/validation_anatomy.md`](docs/validation_anatomy.md).
+> To turn, cut and dose them yourself, download [`web/dist/index.html`](web/dist/index.html) and open it in a browser.
+>
+> Adapted from BodyParts3D, © The Database Center for Life Science, and the Human Reference Atlas (Browne & Schlehlein),
+> both CC BY 4.0. [Sources and changes](data/anatomy/ATTRIBUTION.md).
+
 ## Two directions at once
 
 - **Up for coverage**: molecule → cell → organ → whole body, so a result can
@@ -62,6 +87,7 @@ faster than real time.
 | `vh.body` | From-scratch whole-body PBPK: 13 organs + blood, Rodgers & Rowland tissue partitioning, liver (well-stirred, IVIVE), kidney (filtration), oral absorption (stomach + 7-segment intestine) with gut-wall first-pass, virtual populations; solved exactly with matrix exponentials | Bottom-up midazolam predictions vs 100 clinical datasets (IV and oral) digitized by the Open Systems Pharmacology project |
 | `vh.bridge` | Unbound drug at the target organ → receptor occupancy over time; Kd ↔ binding free energy | Analytic round-trip; kinetic occupancy |
 | `vh.graph` | **Formalizes the body as a typed graph** across scales (organs↔blood flow, atoms↔bonds); graph algorithms for reachability, pathways, cycles, flow balance, bottlenecks; **conserved-flow graphs** with R/C/L edge laws, gravity, Bernoulli, Starling collapse and valves; **a beating four-chamber heart driving the closed circulation** (time-varying elastance, valves, pools, 12 ICRP organ beds); **drug transport riding the beat**; renders and verifies subgraphs | Blood conservation (Kirchhoff) to 1e-16 on the real PBPK model; a pure graph BFS reproduces the force field's exclusion list exactly; steady flow exact against Hagen–Poiseuille/Windkessel/Starling, and the standing foot venous pressure predicted at **88.7 mmHg** vs the physiological **85–90 mmHg** range; the beating heart predicts **CO 6.36 L/min, 107/70 mmHg, EF 63 %, SV 91 mL** — all inside the published normal column of Broomé et al. 2013 — and its flow-coupled drug layer reproduces the validated PBPK engine exactly at mean flow ([`docs/validation_flow.md`](docs/validation_flow.md), [`docs/validation_circulation.md`](docs/validation_circulation.md)) |
+| `vh.anatomy` | **The body in 3D, from whole-body scans**: 2,197 male and 799 female structures, each tied to a tissue of `vh.body`, drawn to scale in the browser by a from-scratch WebGL2 renderer and coloured by the running simulation; layers, cutaway, organ isolation | Organ volumes against ICRP 89 (male liver 0.90×, brain 1.19×, heart 0.87×; pancreas only 0.52×); 257 of 279 named airway and vessel branches fall in their correct lung lobe; shipped surfaces within 0.5 mm of the source at 99 % of points ([`docs/validation_anatomy.md`](docs/validation_anatomy.md)) |
 | `web/` | Real-time demo: atom-level protein dynamics and a virtual patient, live in the browser | JS engine checked against the Python engine to ≤1e-12 |
 
 The explicit-solvent engine (`vh.molecular.periodic`, `.constraints`, `.explicit_md`) adds rung 3 of the accuracy ladder: every water molecule, exact long-range electrostatics (Ewald / smooth PME), rigid-water SHAKE/RATTLE and a Monte-Carlo barostat — validated term-by-term against OpenMM Ewald (energy to 1e-13, PME to 1e-11, constraints to 1e-16).
@@ -201,8 +227,19 @@ python scripts/validate_body.py
 python scripts/validate_flow.py
 ```
 
+The 3D body is already built. To rebuild it from the published scans:
+
+```bash
+pip install -e ".[anatomy]"
+python scripts/build_anatomy.py      # downloads the pinned sources, about 200 MB
+python scripts/validate_anatomy.py   # -> docs/validation_anatomy.md
+python scripts/build_demo.py         # -> web/dist/index.html
+```
+
 ## Where the inputs come from
 
+- **3D anatomy**: BodyParts3D (male) and the Human Reference Atlas (female); licenses, versions and changes in
+  [`data/anatomy/ATTRIBUTION.md`](data/anatomy/ATTRIBUTION.md).
 - **Force field**: AMBER ff14SB + OBC2 parameters, assigned via OpenMM's `ForceField`
   used purely as a parameter compiler (`vh/molecular/prep.py`). All energies, forces
   and dynamics are computed by our engine.
@@ -220,6 +257,7 @@ vh/quantum     ab_initio.py (HF/DFT/MP2/CCSD(T), CBS, BSSE), qmmm.py (QM/MM embe
 vh/molecular   energy.py (force field), integrate.py, minimize.py, prep.py, io.py, run.py, reference.py
                periodic.py (Ewald/PME explicit solvent), constraints.py (SHAKE/RATTLE), explicit_md.py
 vh/body        physiology.py, partition.py, compound.py, pbpk.py
+vh/anatomy     mapping.py (structure → tissue), codec.py (mesh format), measure.py (volumes)
 vh/bridge      molecular → body coupling (Kd ↔ ΔG, receptor occupancy)
 vh/graph       core.py (typed property graph), algorithms.py, flow.py (conserved-flow solver), physiology_graph.py, render.py
 tests/         pytest suite
@@ -254,5 +292,5 @@ New contributors (human or agent): add yourself here in your pull request. See
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Contributions welcome. If you use this in research,
+MIT — see [LICENSE](LICENSE). The 3D anatomy data has its own licenses: [`data/anatomy/ATTRIBUTION.md`](data/anatomy/ATTRIBUTION.md). Contributions welcome. If you use this in research,
 a citation back to the repository is appreciated.

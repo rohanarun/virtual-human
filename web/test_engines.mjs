@@ -1,6 +1,7 @@
 // Checks the JavaScript engines against the Python engines' exported references.
 //   node web/test_engines.mjs
 import { createRequire } from "module";
+import { createHash } from "crypto";
 import { readFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
@@ -51,6 +52,15 @@ for (let i = 0; i < ref.time_h.length; i++) {
 }
 check(worst < 1e-6, `body: JS vs Python plasma profile, worst rel err ${worst.toExponential(1)} over ${k} points`);
 check(Math.abs(pt.observe().total - 9.5) < 1e-9, `body: mass conserved (${pt.observe().total.toFixed(12)} mg of 9.5 mg)`);
+
+// --- anatomy decoder vs Python ----------------------------------------------------
+const B3 = require(join(here, "vh-body3d.js"));
+const anatomy = JSON.parse(readFileSync(join(here, "data", "anatomy_reference.json")));
+for (const [sex, want] of Object.entries(anatomy)) {
+  const m = await B3.decode(readFileSync(join(here, "data", `anatomy_${sex}.bin.gz`)));
+  const sha = (a) => createHash("sha256").update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)).digest("hex");
+  check(sha(m.pos) === want.positions_sha256 && sha(m.idx) === want.indices_sha256, `anatomy (${sex}): ${m.nv} vertices and ${m.nt} triangles identical to Python`);
+}
 
 if (failures) { console.log(`\n${failures} check(s) failed`); process.exit(1); }
 console.log("\nall JS engine checks passed");
